@@ -1,0 +1,665 @@
+<<<FILE database/seed.sql>>>
+-- =====================================================================
+-- DiscoDeal - sample data.  Run AFTER schema.sql
+-- Login accounts:  admin@discodeal.com / Admin@12345
+--                  user@discodeal.com  / User@12345
+-- Change these passwords after your first login.
+-- =====================================================================
+USE discodeal;
+
+-- users (passwords are bcrypt hashes) ------------------------------------
+INSERT INTO users (full_name, email, password_hash, role) VALUES
+('DiscoDeal Admin', 'admin@discodeal.com', '$2b$12$irLv72F3U9mRxCifMJhpK.TsbcglTyDU5PYo6GrCOq3I3vnDtbrh.', 'admin'),
+('Sample User',     'user@discodeal.com',  '$2b$12$kD7IY7geAMAWCRuwiyXul.m6fRJRnj8mbvm6zvg94l6eKVykKw9uG', 'user');
+
+-- categories --------------------------------------------------------------
+INSERT INTO categories (name, slug, icon) VALUES
+('Fashion',       'fashion',       'fa-solid fa-shirt'),
+('Electronics',   'electronics',   'fa-solid fa-laptop'),
+('Food & Dining', 'food-dining',   'fa-solid fa-utensils'),
+('Beauty',        'beauty',        'fa-solid fa-spray-can-sparkles'),
+('Grocery',       'grocery',       'fa-solid fa-basket-shopping'),
+('Travel',        'travel',        'fa-solid fa-plane'),
+('Home & Living', 'home-living',   'fa-solid fa-house');
+
+-- shops (category looked up by name, so ids never need to be guessed) ------
+INSERT INTO shops (name, slug, category_id, description, website_url)
+SELECT s.name, s.slug, c.id, s.descr, s.url FROM (
+  SELECT 'Aarong'   AS name, 'aarong'   AS slug, 'Fashion'       AS cat, 'Bangladeshi lifestyle brand for clothing and crafts.'      AS descr, 'https://www.aarong.com'    AS url UNION ALL
+  SELECT 'Bata',     'bata',     'Fashion',       'Footwear for the whole family.',                              'https://www.bata.com' UNION ALL
+  SELECT 'Nike',     'nike',     'Fashion',       'Sportswear and footwear.',                                    'https://www.nike.com' UNION ALL
+  SELECT 'Samsung',  'samsung',  'Electronics',   'Phones, TVs and home appliances.',                            'https://www.samsung.com' UNION ALL
+  SELECT 'Apple',    'apple',    'Electronics',   'iPhone, Mac, iPad and accessories.',                          'https://www.apple.com' UNION ALL
+  SELECT 'KFC',      'kfc',      'Food & Dining', 'Fried chicken, burgers and meal combos.',                     'https://www.kfc.com' UNION ALL
+  SELECT 'Pizza Hut','pizza-hut','Food & Dining', 'Pizza, pasta and sides, dine-in or delivery.',                'https://www.pizzahut.com' UNION ALL
+  SELECT 'Sephora',  'sephora',  'Beauty',        'Makeup, skincare and fragrance.',                             'https://www.sephora.com' UNION ALL
+  SELECT 'Daraz',    'daraz',    'Grocery',       'Online marketplace with daily essentials.',                   'https://www.daraz.com.bd' UNION ALL
+  SELECT 'US-Bangla Airlines','us-bangla-airlines','Travel','Domestic and international flights.',               'https://usbair.com' UNION ALL
+  SELECT 'Otobi',    'otobi',    'Home & Living', 'Furniture and home furnishing.',                              'https://www.otobi.com'
+) s JOIN categories c ON c.name = s.cat;
+
+-- discounts (dates are relative to today, so they are always "active"
+-- except the last two rows, which are expired on purpose for testing) ------
+INSERT INTO discounts
+ (shop_id, category_id, title, description, discount_percent, original_price, discounted_price,
+  coupon_code, deal_type, availability, start_date, expiry_date, terms, source_url, is_published, views_count, created_by)
+SELECT sh.id, sh.category_id, d.title, d.descr, d.pct, d.orig, d.disc, d.code, d.dtype, d.avail,
+       CURDATE() - INTERVAL d.start_ago DAY, CURDATE() + INTERVAL d.ends_in DAY,
+       d.terms, sh.website_url, 1, d.views, 1
+FROM (
+  SELECT 'Aarong'    AS shop, 'Up to 20% on selected styles' AS title, 'Save on kurtas, sarees and panjabis in the seasonal collection.' AS descr, 20 AS pct, 6250.00 AS orig, 5000.00 AS disc, 'AARONG20' AS code, 'coupon' AS dtype, 'both' AS avail, 3 AS start_ago, 3 AS ends_in, 'Selected styles only. Cannot be combined with other offers.' AS terms, 120 AS views UNION ALL
+  SELECT 'Samsung',  'Up to 30% off electronics',      'Discounts on selected phones, TVs and appliances.',                         30, 5000.00, 3500.00, NULL,       'sale',          'online',   2, 5, 'While stock lasts. Warranty as per Samsung policy.', 210 UNION ALL
+  SELECT 'Daraz',    'Free delivery on essentials',    'Free delivery on grocery and daily essentials above a minimum order.',      0,  NULL,    500.00,  'FREESHIP', 'free_delivery', 'online',   1, 0, 'Minimum order value applies. Today only.',            95  UNION ALL
+  SELECT 'KFC',      'Buy 1 Get 1 on selected meals',  'Get a second selected meal free when you buy the first.',                   50, 700.00,  350.00,  NULL,       'sale',          'in_store', 1, 2, 'Dine-in and takeaway. Selected outlets.',            180 UNION ALL
+  SELECT 'Nike',     'Flat 30% off footwear',          'Running and lifestyle shoes at 30% off.',                                   30, 4800.00, 3360.00, NULL,       'sale',          'both',     4, 7, 'Selected sizes and colors.',                         160 UNION ALL
+  SELECT 'Pizza Hut','30% off on large pizzas',        'Take 30% off any large pizza, including new flavors.',                      30, 1400.00, 980.00,  'PIZZA30',  'coupon',        'both',     2, 0, 'Valid today on large pizzas only.',                  140 UNION ALL
+  SELECT 'Sephora',  'Beauty bundle savings',          'Skincare and makeup bundles with up to 25% cashback.',                      25, 3000.00, 2250.00, NULL,       'cashback',      'online',   5, 4, 'Cashback is credited within 7 days.',                110 UNION ALL
+  SELECT 'Bata',     'Flat 40% off footwear',          'Mid-season sale on formal and casual footwear.',                            40, 4000.00, 2400.00, NULL,       'sale',          'both',     3, 6, 'Excludes new arrivals.',                              150 UNION ALL
+  SELECT 'Apple',    '15% off accessories',            'Cases, chargers and cables for a limited period.',                          15, 2000.00, 1700.00, NULL,       'sale',          'online',   6, 12,'Online store only.',                                  70  UNION ALL
+  SELECT 'US-Bangla Airlines','20% off domestic flights','Save on selected domestic routes when booked online.',                    20, 8000.00, 6400.00, 'FLY20',    'coupon',        'online',   2, 20,'Subject to seat availability.',                       60  UNION ALL
+  SELECT 'Otobi',    '25% off living room furniture',  'Sofas, tables and shelves at a discount.',                                  25, 60000.00,45000.00,NULL,       'sale',          'in_store', 5, 15,'Showroom purchase only.',                             45  UNION ALL
+  SELECT 'Aarong',   'Winter shawl sale (expired)',    'Past offer kept for testing the expired list.',                             15, 3000.00, 2550.00, NULL,       'sale',          'both',     30,-5,'Offer ended.',                                        20  UNION ALL
+  SELECT 'KFC',      'Family bucket deal (expired)',   'Past offer kept for testing the expired list.',                             20, 1500.00, 1200.00, 'KFAM20',   'coupon',        'both',     20,-2,'Offer ended.',                                        15
+) d JOIN shops sh ON sh.name = d.shop;
+
+-- a few favorites and submissions for the sample user ----------------------
+INSERT INTO favorites (user_id, discount_id)
+SELECT 2, id FROM discounts WHERE title IN ('Up to 30% off electronics', 'Flat 30% off footwear');
+
+INSERT INTO deal_submissions
+ (user_id, shop_name, title, category_id, discount_percent, original_price, discounted_price, coupon_code, description, start_date, expiry_date, source_url, status)
+SELECT 2, 'Daraz', '10% off kitchen appliances', c.id, 10, 3000.00, 2700.00, 'KITCHEN10',
+       'Seen on the Daraz home page this week.', CURDATE(), CURDATE() + INTERVAL 10 DAY, 'https://www.daraz.com.bd', 'pending'
+FROM categories c WHERE c.name = 'Home & Living';
+<<<END>>>
+<<<FILE docs/API.md>>>
+# DiscoDeal API reference
+
+Generated by `python scripts/generate_api_docs.py`. You can also try every endpoint live at **http://localhost:8000/docs** while the server runs.
+
+## How authentication works
+
+1. `POST /api/auth/login` (or `/register`) returns `access_token`.
+2. Send it on later requests as the header `Authorization: Bearer <access_token>`.
+3. **Access** column: *Public* = anyone, *Logged in* = any valid user, *Admin* = users with role `admin` only (others get 403; no token gets 401).
+
+Errors are JSON: `{"detail": "message"}`. Validation problems return 422 with a list of fields.
+
+## Pagination
+
+List endpoints return `{items, total, page, page_size, pages}` and accept `page` (from 1) and `page_size` (max 50).
+
+## Discount search and filters (`GET /api/discounts`)
+
+| Parameter | Values | Meaning |
+|---|---|---|
+| `q` | text (max 100) | Every word must appear in the title, description, shop name or category name |
+| `category` / `category_id` | slug / id | Filter by category |
+| `shop_id` | id | Filter by shop |
+| `min_percent`, `max_percent` | 0-100 | Discount range. Home buttons: Up to 20% = `max_percent=20`; 20-50% = `min_percent=20&max_percent=50`; 50%+ = `min_percent=50` |
+| `deal_type` | coupon, sale, cashback, free_delivery | |
+| `availability` | online, in_store | Deals marked *both* match either |
+| `status` | active (default), expired, all, upcoming | `upcoming` is admin only |
+| `expires_before`, `expires_after` | YYYY-MM-DD | Expiry date window |
+| `sort` | newest, highest_discount, lowest_discount, expiring_soon, popular | `popular` = most viewed |
+| `published` | yes (default), no, all | admin only |
+
+## Admin
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/admin/dashboard` | Admin | Dashboard |
+|  |  |  | Query: `days` |
+| `GET` | `/api/admin/reports` | Admin | Reports |
+| `GET` | `/api/admin/users` | Admin | List users |
+|  |  |  | Query: `q`, `role`, `is_active`, `page`, `page_size` |
+| `GET` | `/api/admin/users/{user_id}` | Admin | Get user |
+| `PUT` | `/api/admin/users/{user_id}/status` | Admin | Set user status |
+| `GET` | `/api/admin/logs` | Admin | Activity logs |
+|  |  |  | Query: `page`, `page_size` |
+
+## Authentication
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | Register |
+| `POST` | `/api/auth/login` | Public | Login |
+| `GET` | `/api/auth/me` | Logged in | Me |
+| `PUT` | `/api/auth/me` | Logged in | Update profile |
+| `PUT` | `/api/auth/change-password` | Logged in | Change password |
+
+## Categories
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/categories` | Public | List categories |
+| `POST` | `/api/categories` | Admin | Create category |
+| `GET` | `/api/categories/{category_id}` | Public | Get category |
+| `PUT` | `/api/categories/{category_id}` | Admin | Update category |
+| `DELETE` | `/api/categories/{category_id}` | Admin | Delete category - Returns 409 while the category still has deals. |
+
+## Deal submissions
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/submissions` | Logged in | Submit deal |
+| `GET` | `/api/submissions` | Logged in | List submissions - Admins see every submission; other users see only their own. |
+|  |  |  | Query: `status`, `q`, `page`, `page_size` |
+| `PUT` | `/api/submissions/{submission_id}/approve` | Admin | Approve - Creates the deal (and the shop if new). Body: `admin_note`, `publish` (default true). |
+| `PUT` | `/api/submissions/{submission_id}/reject` | Admin | Reject |
+
+## Discounts
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/discounts` | Public | List discounts - Search + filters + sort + pagination (see the parameter list below). |
+|  |  |  | Query: `page`, `page_size`, `q`, `category_id`, `category`, `shop_id`, `min_percent`, `max_percent`, `deal_type`, `availability`, `status`, `expires_before`, `expires_after`, `sort`, `published` |
+| `POST` | `/api/discounts` | Admin | Create discount |
+| `GET` | `/api/discounts/{discount_id}` | Public | Get discount |
+| `PUT` | `/api/discounts/{discount_id}` | Admin | Update discount |
+| `DELETE` | `/api/discounts/{discount_id}` | Admin | Delete discount |
+| `PUT` | `/api/discounts/{discount_id}/publish` | Admin | Set published |
+
+## Favorites
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/favorites` | Logged in | My favorites |
+| `POST` | `/api/favorites/{discount_id}` | Logged in | Add favorite |
+| `DELETE` | `/api/favorites/{discount_id}` | Logged in | Remove favorite |
+
+## Shops
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/shops` | Public | List shops - `include_inactive=true` is admin only. |
+|  |  |  | Query: `q`, `category_id`, `include_inactive`, `sort`, `page`, `page_size` |
+| `POST` | `/api/shops` | Admin | Create shop |
+| `GET` | `/api/shops/{shop_id}` | Public | Get shop |
+| `PUT` | `/api/shops/{shop_id}` | Admin | Update shop |
+| `DELETE` | `/api/shops/{shop_id}` | Admin | Delete shop - Returns 409 if the shop has deals; add `?force=true` to delete the shop with its deals. |
+|  |  |  | Query: `force` |
+
+## System
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Health |
+
+## Uploads
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/uploads/image` | Admin | Upload image - multipart form field `file`; JPG/PNG/WEBP only; size limit from `MAX_UPLOAD_MB`. |
+|  |  |  | Query: `kind` |
+<<<END>>>
+<<<FILE docs/TESTING.md>>>
+# DiscoDeal - Testing checklist
+
+## A. Automated tests (run these first)
+
+```
+venv\Scripts\activate
+python -m pytest backend/tests -v
+```
+
+Expected: **65 passed**. They cover registration, login, password rules, roles, categories, shops, discounts, search, filters, sorting, pagination, uploads, favorites, submissions, approval, admin statistics, user management and the activity log. They use a temporary database file.
+
+Results from the build session: 65 passed on SQLite **and** on MariaDB 10.11 (a MySQL-compatible server) with the real `schema.sql`/`seed.sql` loaded. A live run against the seeded database confirmed: 11 active deals, 2 expired, 50%+ filter = 1 deal, search "pizza" works, admin dashboard shows 13 / 11 / 2 / 11 shops / 7 categories / 1 user / 1 pending, and a normal user is refused (403) by the admin API.
+
+Real-browser checks (headless Chrome) were also run for every public, user and admin page: 27 + 28 + 52 checks passed, with no JavaScript errors and no sideways scrolling at 375 px wide. These scripts are not part of the download.
+
+## B. Manual checklist (tick as you go)
+
+### Setup
+- [ ] `setup.bat` finishes without errors (or the manual steps work)
+- [ ] `http://localhost:8000/api/health` shows `connected`
+- [ ] MySQL has 7 tables in database `discodeal`; `discounts` has 13 rows
+
+### Public site
+- [ ] Header and footer look identical on Home, Shops, Categories, Deals, Login, Register, Submit Deal, Profile
+- [ ] Home: hero text, 7 category tiles, 4 percentage buttons, Trending Deals, Popular Shops
+- [ ] Clicking each percentage button changes the deals shown (All / Up to 20% / 20-50% / 50%+)
+- [ ] Clicking a category tile opens the Deals page for that category
+- [ ] Categories page shows every category with its deal count
+- [ ] Header search finds deals by title, shop name, category name and description words
+- [ ] Deals page: percent, deal type, availability, status filters and sorting work together with search
+- [ ] "Load more deals" adds more cards; an empty result shows a friendly message
+- [ ] Shops page: search and category filter work; Visit Shop opens the shop website in a new tab
+- [ ] Shop details: Active offers and Expired offers tabs
+- [ ] Deal details: price, coupon with Copy button, terms, dates, Visit Shop button
+- [ ] A wrong link (`deal.html?id=99999`) shows a friendly message, not a blank page
+
+### Accounts
+- [ ] Register: weak password, mismatched passwords and a duplicate email each show a clear message
+- [ ] After registering you are logged in; the header shows your name and Logout
+- [ ] Login with a wrong password shows "Invalid email or password"
+- [ ] "Remember me" off: closing the browser logs you out; on: you stay logged in
+- [ ] Logout works; opening My Account while logged out asks you to log in
+- [ ] Heart icon while logged out sends you to Login; while logged in it saves/removes the favorite
+- [ ] My Account: edit name/email, change password (login with the new one works), see favorites
+- [ ] Submit Deal: validation messages (price, dates, link); success page; status shows **Pending** in My Account
+
+### Admin (log in as admin@discodeal.com)
+- [ ] Dashboard numbers match MySQL (compare with `SELECT COUNT(*) ...`); chart range selector works
+- [ ] A normal user opening `/admin/dashboard.html` sees "Admin access only"
+- [ ] Discounts: add, edit, search, filter, publish/unpublish (hidden deals disappear from the public site), delete
+- [ ] Shops: add with a PNG logo, reject a non-image file, deactivate (disappears from the public site), delete (warns when the shop has deals)
+- [ ] Categories: create, edit, delete (blocked while it has deals)
+- [ ] Users: search, view, deactivate (that user is logged out immediately), activate; no button on your own row
+- [ ] Submitted Deals: approve (deal appears on the public site, user sees Approved + note), reject (user sees Rejected + note)
+- [ ] Expired Discounts: lists only expired deals; renewing the expiry date moves one out
+- [ ] Reports: four sections show real numbers
+- [ ] Settings: change your password; activity log lists your actions
+- [ ] Logout ends the session
+
+### Security spot checks
+- [ ] `http://localhost:8000/api/admin/dashboard` in the browser (no login) shows "Please log in to continue"
+- [ ] Search for `' OR 1=1 --` shows no results and no error
+- [ ] Create a deal titled `<b>test</b>`: it shows as plain text everywhere
+- [ ] `/api/auth/login` responses never contain the password or hash
+- [ ] Your real `.env` is not shared with anyone and not inside any zip you send
+
+### Responsive (browser dev tools, Ctrl+Shift+M)
+- [ ] 1280 px desktop, 768 px tablet, 375 px phone: no sideways scrolling on any page
+- [ ] Phone: the menu button opens the navigation; the Deals page has a Filters button; the admin sidebar opens from the menu button
+<<<END>>>
+<<<FILE frontend/admin/categories.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="categories">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-categories.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/dashboard.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="dashboard">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-dashboard.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/discounts.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="discounts">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-discounts.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/expired.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="expired">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-discounts.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/reports.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="reports">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-reports.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/settings.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="settings">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-settings.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/shops.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="shops">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-shops.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/submissions.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="submissions">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-submissions.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/admin/users.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-admin="users">
+<div id="admin-root"><div class="state"><p>Loading…</p></div></div>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/admin-users.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/assets/README.txt>>>
+Put your Figma images here.
+
+Home page hero photos (shown in the three tiles at the top of index.html):
+  hero-1.jpg   large photo, top left   (e.g. skincare/beauty)
+  hero-2.jpg   wide photo, bottom      (e.g. watch)
+  hero-3.jpg   tall photo, top right   (e.g. shoe)
+
+Until these files exist, the tiles show plain color blocks.
+<<<END>>>
+<<<FILE frontend/css/admin.css>>>
+/* DiscoDeal admin area. Same palette as the public site (tokens come from base.css). */
+.adm{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;width:100%}
+.adm-side{background:var(--c-sand);display:flex;flex-direction:column;padding:22px 16px;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.adm-brand{font-size:1.4rem;font-weight:700;color:var(--c-mauve-dark);margin:0 6px 22px}
+.adm-side nav{display:flex;flex-direction:column;gap:8px}
+.adm-link{display:flex;align-items:center;gap:10px;width:100%;background:var(--c-mauve-dark);color:#fff;border:0;border-radius:4px;padding:10px 12px;font-size:.92rem;text-align:left;cursor:pointer;font-family:var(--font)}
+.adm-link:hover{background:var(--c-mauve)}
+.adm-link.active{background:var(--c-header);box-shadow:inset 4px 0 0 var(--c-tan)}
+.adm-link i{width:18px;text-align:center}
+.adm-bottom{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:16px}
+.adm-bottom .adm-link{background:transparent;color:var(--c-text)}
+.adm-bottom .adm-link:hover{background:#d9cfc3}
+.adm-main{background:var(--c-cream);min-width:0}
+.adm-top{background:#7f5a43;color:#fff;display:flex;align-items:center;gap:14px;padding:0 24px;height:60px;position:sticky;top:0;z-index:20}
+.adm-top h1{font-size:1.1rem;font-weight:600;margin-right:auto}
+.adm-who{font-weight:700;font-size:1.05rem}
+.adm-who small{font-weight:400;opacity:.85;margin-left:8px}
+.adm-menu{display:none;background:none;border:0;color:#fff;font-size:1.4rem}
+.adm-content{padding:22px 24px 40px}
+.adm-card{background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:16px;min-width:0}
+.adm-card h2{font-size:1rem;margin-bottom:12px}
+.stat-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat{background:#dcd5cd;border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;color:inherit}
+a.stat:hover{background:#d3cbc2}
+.stat .ico{width:44px;height:44px;border-radius:50%;background:var(--c-mauve-dark);color:#fff;display:grid;place-items:center;font-size:1.1rem}
+.stat .lbl{font-size:.88rem}
+.stat .num{font-size:1.4rem;font-weight:700;line-height:1.2}
+.stat .delta{grid-column:1/-1;font-size:.78rem;color:var(--c-muted)}
+.stat .delta.up{color:var(--c-ok)}.stat .delta.down{color:var(--c-danger)}
+.charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:18px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.chart-head h2{margin:0}
+.chart-head select{height:30px;border:1px solid #cfc3b8;border-radius:6px;background:#fff;font-family:var(--font)}
+.donut-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+.legend{list-style:none;display:grid;gap:8px;font-size:.9rem}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.svg-chart{width:100%;height:auto;display:block}
+.table-wrap{overflow-x:auto}
+.adm-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.adm-table th{background:#efe8de;text-align:left;font-weight:600;padding:10px;white-space:nowrap}
+.adm-table td{padding:10px;border-bottom:1px solid #eee5db;vertical-align:middle}
+.adm-table tr:hover td{background:#faf7f3}
+.cell-main{display:flex;align-items:center;gap:10px;min-width:180px}
+.cell-main .shop-logo{width:34px;height:34px;font-size:.9rem;flex:none}
+.cell-main small{display:block;color:var(--c-muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn-icon{background:#efe8de;color:var(--c-text);border:0;border-radius:6px;padding:6px 10px;font-size:.82rem;font-family:var(--font);cursor:pointer}
+.btn-icon:hover{background:#e2d8cb}
+.btn-icon.danger{color:var(--c-danger)}
+.switch{position:relative;width:40px;height:22px;border-radius:999px;border:0;background:#b9aea4;cursor:pointer;flex:none;margin:0;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch[aria-checked=true]{background:var(--c-ok)}
+.switch[aria-checked=true]::after{left:21px}
+.adm-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.adm-toolbar input,.adm-toolbar select{height:38px;border:1px solid #cfc3b8;border-radius:6px;padding:0 10px;background:#fff;font-family:var(--font);font-size:.92rem}
+.adm-toolbar input[type=search]{flex:1;min-width:180px}
+.adm-toolbar .spacer{margin-left:auto}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.page-head p{color:var(--c-muted);font-size:.9rem}
+.bar-row{display:grid;grid-template-columns:130px minmax(0,1fr) 70px;gap:10px;align-items:center;margin:8px 0;font-size:.88rem}
+.bar{height:14px;background:#eee5db;border-radius:7px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.big-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;text-align:center}
+.big-nums b{display:block;font-size:1.6rem}
+.kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 12px;font-size:.92rem}
+.kv dt{color:var(--c-muted)}
+.kv dd{word-break:break-word}
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(31,5,5,.55);z-index:100;display:grid;place-items:center;padding:16px}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:620px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal.sm{max-width:440px}
+.modal header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eee5db}
+.modal header h2{font-size:1.1rem}
+.modal .x{background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--c-muted)}
+.modal-body{padding:18px 20px;overflow-y:auto}
+.modal footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #eee5db;flex-wrap:wrap}
+.modal .modal-error{padding:0 20px 8px;margin:0}
+.modal .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.logo-preview{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+@media(max-width:1100px){.stat-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.charts,.report-grid{grid-template-columns:1fr}}
+@media(max-width:860px){
+  .adm{grid-template-columns:1fr}
+  .adm-side{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:60;transform:translateX(-100%);transition:transform .2s}
+  .adm-side.open{transform:none;box-shadow:0 0 0 100vmax rgba(31,5,5,.45)}
+  .adm-menu{display:block}
+  .adm-content{padding:16px}
+  .modal .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){.stat-cards{grid-template-columns:1fr}.bar-row{grid-template-columns:90px minmax(0,1fr) 50px}.big-nums{grid-template-columns:1fr}}
+.pill.unpublished,.pill.inactive,.pill.deactivated{background:#6d605b}
+.pill.admin{background:var(--c-mauve-dark)}
+.pill.user{background:#8089ae}
+<<<END>>>
+<<<FILE frontend/css/base.css>>>
+/* DiscoDeal - shared design system. Every page (public + admin) links this file. */
+:root{
+  --c-header:#1f0505;      /* top bar */
+  --c-cream:#f3eee6;       /* hero / light surface */
+  --c-sand:#e6ddd2;        /* main page background */
+  --c-card:#ffffff;
+  --c-card-soft:#efe8de;   /* category tiles */
+  --c-mauve:#7b5e57;       /* primary brand brown */
+  --c-mauve-dark:#5f453f;
+  --c-tan:#bfaea2;         /* selected tile */
+  --c-footer:#8089ae;      /* footer periwinkle */
+  --c-text:#1b1210;
+  --c-muted:#6d605b;
+  --c-danger:#b3261e;
+  --c-ok:#2e7d32;
+  --radius:10px;
+  --shadow:0 1px 4px rgba(31,5,5,.12);
+  --font:Georgia,"Times New Roman",serif;
+  --container:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--c-sand);color:var(--c-text);min-height:100vh;display:flex;flex-direction:column;line-height:1.5}
+main{flex:1}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--c-mauve);outline-offset:2px}
+.container{width:100%;max-width:var(--container);margin:0 auto;padding:0 20px}
+
+/* ---------- Header (single source of truth) ---------- */
+.site-header{background:var(--c-header);color:var(--c-cream);position:sticky;top:0;z-index:50}
+.site-header .bar{display:flex;align-items:center;gap:24px;height:64px}
+.brand{font-weight:700;font-size:1.25rem;letter-spacing:.3px}
+.main-nav{display:flex;gap:26px;font-size:.95rem}
+.main-nav a{padding:4px 0;border-bottom:2px solid transparent}
+.main-nav a:hover{border-color:var(--c-tan)}
+.main-nav a.active{border-color:var(--c-cream)}
+.header-search{flex:1;max-width:420px}
+.header-search input{width:100%;height:36px;border:0;border-radius:6px;padding:0 12px;background:var(--c-cream);font-family:var(--font)}
+.auth-links{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:.95rem}
+.nav-toggle{display:none;background:none;border:0;color:var(--c-cream);font-size:1.5rem;margin-left:auto}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-block;border:0;border-radius:6px;padding:8px 18px;background:var(--c-mauve);color:#fff;font-size:.95rem;transition:background .15s}
+.btn:hover{background:var(--c-mauve-dark)}
+.btn-light{background:var(--c-cream);color:var(--c-text)}
+.btn-light:hover{background:#fff}
+.btn-outline{background:transparent;color:var(--c-mauve);border:1px solid var(--c-mauve)}
+.btn-outline:hover{background:var(--c-mauve);color:#fff}
+.btn-danger{background:var(--c-danger)}
+.btn-sm{padding:5px 12px;font-size:.85rem}
+
+/* ---------- Footer (single source of truth) ---------- */
+.site-footer{background:var(--c-footer);color:#fff;padding:36px 0 18px;margin-top:48px}
+.footer-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;font-size:.9rem}
+.footer-cols h4{margin-bottom:8px}
+.footer-cols a{display:block;padding:2px 0;opacity:.92}
+.footer-cols a:hover{opacity:1;text-decoration:underline}
+.footer-copy{text-align:center;font-size:.8rem;margin-top:28px;opacity:.9}
+
+/* ---------- Shared components ---------- */
+.section{padding:28px 0}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+.section-head h2{font-size:1.2rem;font-weight:600}
+.card{background:var(--c-card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+.grid{display:grid;gap:16px}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:4px;background:var(--c-mauve);color:#fff}
+.chip{border:1px solid var(--c-mauve);background:transparent;color:var(--c-text);border-radius:999px;padding:4px 14px;font-size:.85rem}
+.chip.active{background:var(--c-mauve);color:#fff}
+.form-card{max-width:460px;margin:40px auto;background:var(--c-cream);padding:28px;border-radius:var(--radius)}
+.field{margin-bottom:14px}
+.field label{display:block;margin-bottom:4px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid #cfc3b8;border-radius:6px;background:#fff;font-family:var(--font);font-size:.95rem}
+.error-text{color:var(--c-danger);font-size:.85rem;margin-top:4px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--c-header);color:#fff;padding:10px 16px;border-radius:6px;z-index:99}
+
+/* ---------- Responsive ---------- */
+@media(max-width:900px){
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .header-search{max-width:none}
+}
+@media(max-width:700px){
+  .nav-toggle{display:block}
+  .site-header .bar{flex-wrap:wrap;height:auto;padding:12px 20px;gap:12px}
+  .main-nav,.header-search,.auth-links{display:none;width:100%}
+  .site-header.open .main-nav,.site-header.open .header-search,.site-header.open .auth-links{display:flex}
+  .main-nav{flex-direction:column;gap:8px}
+  .auth-links{margin-left:0}
+  .grid-3,.grid-4{grid-template-columns:1fr}
+}
+<<<END>>>
