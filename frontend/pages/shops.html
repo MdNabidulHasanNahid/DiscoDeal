@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shops - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+</head>
+<body>
+<div id="site-header" data-active="shops"></div>
+<main class="container">
+  <h1 class="page-title">Shops</h1>
+  <p class="page-sub">Find your favourite brands and see what they are offering.</p>
+  <form class="toolbar" id="shop-filters" role="search">
+    <input type="search" id="shop-q" placeholder="Search shops" aria-label="Search shops" maxlength="100">
+    <select id="shop-cat" aria-label="Filter by category"><option value="">All categories</option></select>
+  </form>
+  <div class="shop-grid" id="shop-grid"></div>
+  <div class="pager" id="pager" hidden>
+    <button class="btn btn-outline btn-sm" id="prev">Previous</button>
+    <span id="page-info"></span>
+    <button class="btn btn-outline btn-sm" id="next">Next</button>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/shops.js"></script>
+</body>
+</html>

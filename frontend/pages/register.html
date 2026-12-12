@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create Account - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+</head>
+<body>
+<div id="site-header" data-active=""></div>
+<main class="auth-main">
+  <div class="auth-brand"><h1>DiscoDeal</h1><p>Discover Deal Worth Sharing</p></div>
+  <div class="auth-card">
+    <div class="auth-tabs" role="tablist">
+      <a class="auth-tab" href="/pages/login.html" id="tab-login">Login</a>
+      <a class="auth-tab active" href="/pages/register.html" aria-current="page" id="tab-register">Create Account</a>
+    </div>
+    <form id="register-form" novalidate>
+      <div class="field"><label for="full_name">Name</label>
+        <input type="text" id="full_name" name="full_name" autocomplete="name" required maxlength="100" placeholder="Enter your full name"></div>
+      <div class="field"><label for="email">Email</label>
+        <input type="email" id="email" name="email" autocomplete="email" required placeholder="Enter your email address"></div>
+      <div class="field"><label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required placeholder="Enter your password">
+        <p class="hint">At least 8 characters, with a letter and a number.</p></div>
+      <div class="field"><label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required placeholder="Re-enter your password"></div>
+      <p class="error-text" id="form-error" role="alert" hidden></p>
+      <button class="btn btn-block" type="submit" id="submit">Create Account</button>
+      <p class="or">OR</p>
+      <button class="btn btn-light btn-block" type="button" id="google" disabled title="Google sign-in is not available yet"><i class="fa-brands fa-google"></i> Continue with Google (coming soon)</button>
+      <p class="switch">Already have an account? <a href="/pages/login.html"><strong>Log in</strong></a></p>
+    </form>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

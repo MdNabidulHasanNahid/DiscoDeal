@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Account - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+</head>
+<body>
+<div id="site-header" data-active=""></div>
+<main class="container">
+  <div id="gate" hidden></div>
+  <div id="account" hidden>
+    <h1 class="page-title">My Account</h1>
+    <p class="page-sub" id="welcome"></p>
+    <div class="tabs" role="tablist">
+      <button class="chip active" data-tab="profile" role="tab">Profile</button>
+      <button class="chip" data-tab="submissions" role="tab">My submissions</button>
+      <button class="chip" data-tab="favorites" role="tab">Favorites</button>
+      <button class="chip" data-tab="password" role="tab">Change password</button>
+    </div>
+
+    <section id="tab-profile" class="panel form-narrow">
+      <form id="profile-form" novalidate>
+        <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" maxlength="100" required></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required></div>
+        <p class="muted" id="member-since"></p>
+        <p class="error-text" id="profile-error" role="alert" hidden></p>
+        <button class="btn" type="submit">Save changes</button>
+      </form>
+    </section>
+
+    <section id="tab-submissions" hidden>
+      <div id="sub-list"></div>
+      <div class="pager" id="sub-pager" hidden><button class="btn btn-outline btn-sm" id="sub-prev">Previous</button><span id="sub-info"></span><button class="btn btn-outline btn-sm" id="sub-next">Next</button></div>
+    </section>
+
+    <section id="tab-favorites" hidden><div class="deal-grid" id="fav-grid"></div></section>
+
+    <section id="tab-password" class="panel form-narrow" hidden>
+      <form id="password-form" novalidate>
+        <div class="field"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" autocomplete="new-password" required><p class="hint">At least 8 characters, with a letter and a number.</p></div>
+        <div class="field"><label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required></div>
+        <p class="error-text" id="password-error" role="alert" hidden></p>
+        <button class="btn" type="submit">Update password</button>
+      </form>
+    </section>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/profile.js"></script>
+</body>
+</html>

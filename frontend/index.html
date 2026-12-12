@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiscoDeal - Find savings for every part of your day</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+</head>
+<body>
+<div id="site-header" data-active="home"></div>
+<main>
+  <section class="hero">
+    <div class="container">
+      <div class="hero-text">
+        <h1>Find savings for every part of your day.</h1>
+        <p>Shop all in one place.</p>
+      </div>
+      <!-- Export your Figma hero photos as /assets/hero-1.jpg, hero-2.jpg, hero-3.jpg and they replace these tiles -->
+      <div class="hero-art" aria-hidden="true">
+        <div class="tile tile-a"><i class="fa-solid fa-spray-can-sparkles"></i><img src="/assets/hero-1.jpg" alt="" onerror="this.remove()"></div>
+        <div class="tile tile-b"><i class="fa-regular fa-clock"></i><img src="/assets/hero-2.jpg" alt="" onerror="this.remove()"></div>
+        <div class="tile tile-c"><i class="fa-solid fa-shoe-prints"></i><img src="/assets/hero-3.jpg" alt="" onerror="this.remove()"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head"><h2>Category</h2><a class="view-all" href="/pages/categories.html">View All →</a></div>
+    <div class="cat-row" id="category-row"></div>
+
+    <div class="chips" id="pct-chips" role="group" aria-label="Filter by discount">
+      <button class="chip active" data-range="all">All</button>
+      <button class="chip" data-range="20">Up to 20%</button>
+      <button class="chip" data-range="20-50">20–50%</button>
+      <button class="chip" data-range="50">50%+</button>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head"><h2>Trending Deals</h2><a class="view-all" href="/pages/deals.html">See all deals →</a></div>
+    <div class="deal-grid" id="trending"></div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head"><h2>Popular Shops</h2><a class="view-all" href="/pages/shops.html">View all shops →</a></div>
+    <div class="shop-grid" id="popular-shops"></div>
+  </section>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/home.js"></script>
+</body>
+</html>

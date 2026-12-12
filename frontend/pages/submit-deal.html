@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submit a Deal - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+</head>
+<body>
+<div id="site-header" data-active="submit"></div>
+<main class="container">
+  <h1 class="page-title">Submit a Deal</h1>
+  <p class="page-sub">Found a great offer? Share it. An admin reviews every deal before it goes live.</p>
+  <div id="gate" hidden></div>
+  <form class="panel form-wide" id="deal-form" novalidate hidden>
+    <div class="form-grid">
+      <div class="field"><label for="shop_name">Shop name *</label><input id="shop_name" name="shop_name" maxlength="120" required list="shop-list" autocomplete="off"><datalist id="shop-list"></datalist></div>
+      <div class="field"><label for="title">Deal title *</label><input id="title" name="title" maxlength="200" required></div>
+      <div class="field"><label for="category_id">Category *</label><select id="category_id" name="category_id" required><option value="">Choose a category</option></select></div>
+      <div class="field"><label for="discount_percent">Discount percentage *</label><input id="discount_percent" name="discount_percent" type="number" min="0" max="100" step="1" required></div>
+      <div class="field"><label for="original_price">Original price (৳)</label><input id="original_price" name="original_price" type="number" min="0" step="0.01"></div>
+      <div class="field"><label for="discounted_price">Discounted price (৳)</label><input id="discounted_price" name="discounted_price" type="number" min="0" step="0.01"></div>
+      <div class="field"><label for="coupon_code">Coupon code (optional)</label><input id="coupon_code" name="coupon_code" maxlength="50"></div>
+      <div class="field"><label for="source_url">Source URL</label><input id="source_url" name="source_url" type="url" maxlength="255" placeholder="https://"></div>
+      <div class="field"><label for="start_date">Start date *</label><input id="start_date" name="start_date" type="date" required></div>
+      <div class="field"><label for="expiry_date">Expiry date *</label><input id="expiry_date" name="expiry_date" type="date" required></div>
+    </div>
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="4" maxlength="2000"></textarea></div>
+    <p class="error-text" id="form-error" role="alert" hidden></p>
+    <button class="btn" type="submit" id="submit">Submit for review</button>
+  </form>
+  <div class="panel success" id="done" hidden>
+    <i class="fa-solid fa-circle-check"></i>
+    <h2>Thank you!</h2>
+    <p>Your deal is <strong>pending</strong> review. You can follow its status in your profile.</p>
+    <div class="cta-row" style="justify-content:center"><a class="btn" href="/pages/profile.html#submissions">View my submissions</a><button class="btn btn-outline" id="another">Submit another deal</button></div>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/submit.js"></script>
+</body>
+</html>

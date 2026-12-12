@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+</head>
+<body>
+<div id="site-header" data-active="shops"></div>
+<main class="container">
+  <div id="shop-info"></div>
+  <div class="tabs" role="tablist">
+    <button class="chip active" data-status="active" role="tab">Active offers</button>
+    <button class="chip" data-status="expired" role="tab">Expired offers</button>
+  </div>
+  <div class="deal-grid" id="shop-deals"></div>
+  <div class="more-wrap"><button class="btn btn-outline" id="more" hidden>Load more deals</button></div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/shop.js"></script>
+</body>
+</html>

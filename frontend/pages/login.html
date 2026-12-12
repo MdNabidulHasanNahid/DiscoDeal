@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/user.css">
+</head>
+<body>
+<div id="site-header" data-active=""></div>
+<main class="auth-main">
+  <div class="auth-brand"><h1>DiscoDeal</h1><p>Discover Deal Worth Sharing</p></div>
+  <div class="auth-card">
+    <div class="auth-tabs" role="tablist">
+      <a class="auth-tab active" href="/pages/login.html" aria-current="page" id="tab-login">Login</a>
+      <a class="auth-tab" href="/pages/register.html" id="tab-register">Create Account</a>
+    </div>
+    <form id="login-form" novalidate>
+      <div class="field"><label for="email">Email Address</label>
+        <input type="email" id="email" name="email" autocomplete="email" required placeholder="you@example.com"></div>
+      <div class="field"><label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required></div>
+      <div class="row-between">
+        <label class="check"><input type="checkbox" id="remember"> Remember me</label>
+        <button type="button" class="link-btn" id="forgot">Forgot Password?</button>
+      </div>
+      <p class="error-text" id="form-error" role="alert" hidden></p>
+      <button class="btn btn-block" type="submit" id="submit">Login</button>
+      <p class="or">OR</p>
+      <button class="btn btn-light btn-block" type="button" id="google" disabled title="Google sign-in is not available yet"><i class="fa-brands fa-google"></i> Continue with Google (coming soon)</button>
+      <p class="switch">New here? <a href="/pages/register.html">Create an account</a></p>
+    </form>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

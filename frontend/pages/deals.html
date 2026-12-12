@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deals - DiscoDeal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+</head>
+<body>
+<div id="site-header" data-active=""></div>
+<main class="container">
+  <h1 class="page-title" id="page-title">All deals</h1>
+  <div class="strip" id="strip" aria-label="Categories"></div>
+
+  <button class="btn btn-outline btn-sm filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+  <div class="deals-layout">
+    <form class="filters" id="filters" aria-label="Filter deals">
+      <fieldset><legend>Discount percentage</legend>
+        <label><input type="radio" name="pct" value="all" checked> All</label>
+        <label><input type="radio" name="pct" value="20"> Up to 20%</label>
+        <label><input type="radio" name="pct" value="20-50"> 20–50%</label>
+        <label><input type="radio" name="pct" value="50"> 50%+</label>
+      </fieldset>
+      <fieldset><legend>Deal type</legend>
+        <label><input type="radio" name="type" value="" checked> Any</label>
+        <label><input type="radio" name="type" value="coupon"> Coupon</label>
+        <label><input type="radio" name="type" value="sale"> Sale</label>
+        <label><input type="radio" name="type" value="cashback"> Cashback</label>
+        <label><input type="radio" name="type" value="free_delivery"> Free delivery</label>
+      </fieldset>
+      <fieldset><legend>Availability</legend>
+        <label><input type="radio" name="avail" value="" checked> Any</label>
+        <label><input type="radio" name="avail" value="online"> Online</label>
+        <label><input type="radio" name="avail" value="in_store"> In-store</label>
+      </fieldset>
+      <fieldset><legend>Status</legend>
+        <label><input type="radio" name="status" value="active" checked> Active</label>
+        <label><input type="radio" name="status" value="expired"> Expired</label>
+      </fieldset>
+      <button type="button" class="btn btn-outline btn-sm" id="clear-filters">Clear filters</button>
+    </form>
+
+    <section>
+      <div class="results-bar">
+        <span class="count" id="count" aria-live="polite"></span>
+        <span id="q-tag"></span>
+        <label class="muted" for="sort">Sort by</label>
+        <select id="sort" style="height:34px;border:1px solid #cfc3b8;border-radius:6px;background:#fff;font-family:inherit">
+          <option value="newest">Newest deals</option>
+          <option value="highest_discount">Highest discount</option>
+          <option value="lowest_discount">Lowest discount</option>
+          <option value="expiring_soon">Expiring soon</option>
+        </select>
+      </div>
+      <div class="deal-grid" id="deal-grid"></div>
+      <div class="more-wrap"><button class="btn btn-outline" id="more" hidden>Load more deals</button></div>
+    </section>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/deals.js"></script>
+</body>
+</html>
