@@ -1,0 +1,999 @@
+<<<FILE backend/routers/favorites.py>>>
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, contains_eager
+
+from backend.database import get_db
+from backend.dependencies.auth import get_current_user
+from backend.models import Category, Discount, Favorite, Shop, User
+from backend.schemas.auth import MessageResponse
+from backend.schemas.catalog import DiscountOut
+from backend.services.discounts import to_discount_out
+
+router = APIRouter(prefix="/api/favorites", tags=["Favorites"])
+
+
+@router.get("", response_model=list[DiscountOut])
+def my_favorites(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Saved deals, newest first. Expired deals stay in the list (they show status 'expired')."""
+    stmt = (
+        select(Discount)
+        .join(Favorite, Favorite.discount_id == Discount.id)
+        .join(Shop, Shop.id == Discount.shop_id)
+        .join(Category, Category.id == Discount.category_id)
+        .options(contains_eager(Discount.shop), contains_eager(Discount.category))
+        .where(Favorite.user_id == user.id, Discount.is_published.is_(True))
+        .order_by(Favorite.id.desc())
+    )
+    deals = db.scalars(stmt).unique().all()
+    ids = {d.id for d in deals}
+    return [to_discount_out(d, ids) for d in deals]
+
+
+@router.post("/{discount_id}", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
+def add_favorite(discount_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    discount = db.get(Discount, discount_id)
+    if not discount or not discount.is_published:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Deal not found")
+    exists = db.scalar(select(Favorite.id).where(Favorite.user_id == user.id, Favorite.discount_id == discount_id))
+    if not exists:
+        db.add(Favorite(user_id=user.id, discount_id=discount_id))
+        try:
+            db.commit()
+        except IntegrityError:  # double click: already saved, which is fine
+            db.rollback()
+    return MessageResponse(message="Saved to favorites")
+
+
+@router.delete("/{discount_id}", response_model=MessageResponse)
+def remove_favorite(discount_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.execute(delete(Favorite).where(Favorite.user_id == user.id, Favorite.discount_id == discount_id))
+    db.commit()
+    return MessageResponse(message="Removed from favorites")
+<<<END>>>
+<<<FILE backend/routers/shops.py>>>
+from datetime import date
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from backend.database import get_db
+from backend.dependencies.auth import get_optional_user, require_admin
+from backend.models import Category, Discount, Shop, User
+from backend.schemas.auth import MessageResponse
+from backend.schemas.catalog import ShopIn, ShopOut
+from backend.schemas.common import Page, make_page
+from backend.services.common import active_conditions, log_action, paginate, unique_slug
+from backend.utils.validators import like_pattern
+
+router = APIRouter(prefix="/api/shops", tags=["Shops"])
+
+
+def _active_deals_subquery():
+    return (
+        select(Discount.shop_id.label("shop_id"), func.count().label("n"))
+        .where(*active_conditions(date.today()))
+        .group_by(Discount.shop_id)
+        .subquery()
+    )
+
+
+def _to_out(shop: Shop, n: int) -> ShopOut:
+    out = ShopOut.model_validate(shop)
+    out.active_deals_count = n or 0
+    return out
+
+
+def _check_category(db: Session, category_id: int | None):
+    if category_id is not None and db.get(Category, category_id) is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Selected category does not exist")
+
+
+@router.get("", response_model=Page[ShopOut])
+def list_shops(
+    q: str | None = Query(None, max_length=100),
+    category_id: int | None = None,
+    include_inactive: bool = False,
+    sort: Literal["name", "deals"] = "name",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(12, ge=1, le=50),
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+):
+    if include_inactive and not (user and user.role == "admin"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
+    counts = _active_deals_subquery()
+    stmt = (
+        select(Shop, counts.c.n)
+        .outerjoin(counts, counts.c.shop_id == Shop.id)
+        .options(selectinload(Shop.category))
+    )
+    if sort == "deals":  # most active deals first
+        stmt = stmt.order_by(func.coalesce(counts.c.n, 0).desc(), Shop.name)
+    else:
+        stmt = stmt.order_by(Shop.name)
+    if not include_inactive:
+        stmt = stmt.where(Shop.is_active.is_(True))
+    if category_id:
+        stmt = stmt.where(Shop.category_id == category_id)
+    if q:
+        for term in q.split()[:5]:
+            pattern = like_pattern(term[:50])
+            stmt = stmt.where(or_(Shop.name.like(pattern, escape="\\"), Shop.description.like(pattern, escape="\\")))
+    rows, total = paginate(db, stmt, page, page_size, rows=True)
+    return make_page([_to_out(s, n) for s, n in rows], total, page, page_size)
+
+
+@router.get("/{shop_id}", response_model=ShopOut)
+def get_shop(shop_id: int, db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)):
+    counts = _active_deals_subquery()
+    row = db.execute(
+        select(Shop, counts.c.n).outerjoin(counts, counts.c.shop_id == Shop.id).options(selectinload(Shop.category)).where(Shop.id == shop_id)
+    ).first()
+    if not row or (not row[0].is_active and not (user and user.role == "admin")):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+    return _to_out(*row)
+
+
+@router.post("", response_model=ShopOut, status_code=status.HTTP_201_CREATED)
+def create_shop(data: ShopIn, request: Request, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    _check_category(db, data.category_id)
+    if db.scalar(select(Shop.id).where(func.lower(Shop.name) == data.name.lower())):
+        raise HTTPException(status.HTTP_409_CONFLICT, "A shop with this name already exists")
+    shop = Shop(**data.model_dump(), slug=unique_slug(db, Shop, data.name, "shop"))
+    db.add(shop)
+    db.flush()
+    log_action(db, admin, request, "create", "shop", shop.id, shop.name)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "A shop with this name already exists")
+    return get_shop(shop.id, db, admin)
+
+
+@router.put("/{shop_id}", response_model=ShopOut)
+def update_shop(shop_id: int, data: ShopIn, request: Request, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    shop = db.get(Shop, shop_id)
+    if not shop:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+    _check_category(db, data.category_id)
+    if db.scalar(select(Shop.id).where(func.lower(Shop.name) == data.name.lower(), Shop.id != shop_id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "A shop with this name already exists")
+    if data.name != shop.name:
+        shop.slug = unique_slug(db, Shop, data.name, "shop", exclude_id=shop_id)
+    for field, value in data.model_dump().items():
+        setattr(shop, field, value)
+    log_action(db, admin, request, "update", "shop", shop_id, shop.name)
+    db.commit()
+    return get_shop(shop_id, db, admin)
+
+
+@router.delete("/{shop_id}", response_model=MessageResponse)
+def delete_shop(shop_id: int, request: Request, force: bool = False, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """To hide a shop without losing data, set is_active=false with PUT instead."""
+    shop = db.get(Shop, shop_id)
+    if not shop:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shop not found")
+    deal_count = db.scalar(select(func.count()).select_from(Discount).where(Discount.shop_id == shop_id)) or 0
+    if deal_count and not force:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This shop has {deal_count} deal(s). Deactivate it instead, or confirm deleting the shop together with its deals.")
+    log_action(db, admin, request, "delete", "shop", shop_id, f"{shop.name} (+{deal_count} deals)")
+    db.delete(shop)
+    db.commit()
+    return MessageResponse(message="Shop deleted")
+<<<END>>>
+<<<FILE backend/routers/submissions.py>>>
+from datetime import date, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from backend.database import get_db
+from backend.dependencies.auth import get_current_user, require_admin
+from backend.models import Category, DealSubmission, Discount, Shop, User
+from backend.schemas.activity import ReviewRequest, SubmissionIn, SubmissionOut, SubmitterBrief
+from backend.schemas.common import Page, make_page
+from backend.services.common import log_action, paginate, unique_slug
+from backend.utils.validators import like_pattern
+
+router = APIRouter(prefix="/api/submissions", tags=["Deal submissions"])
+
+MAX_PENDING_PER_USER = 20
+
+
+def _out(sub: DealSubmission, show_user: bool) -> SubmissionOut:
+    out = SubmissionOut.model_validate(sub)
+    out.submitted_by = SubmitterBrief.model_validate(sub.user) if show_user and sub.user else None
+    return out
+
+
+@router.post("", response_model=SubmissionOut, status_code=status.HTTP_201_CREATED)
+def submit_deal(data: SubmissionIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if db.get(Category, data.category_id) is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Please choose a valid category")
+    pending = db.scalar(select(func.count()).select_from(DealSubmission).where(DealSubmission.user_id == user.id, DealSubmission.status == "pending")) or 0
+    if pending >= MAX_PENDING_PER_USER:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "You have many deals waiting for review. Please wait for them to be reviewed first.")
+    sub = DealSubmission(**data.model_dump(), user_id=user.id, status="pending")
+    db.add(sub)
+    db.commit()
+    db.refresh(sub)
+    return _out(sub, show_user=False)
+
+
+@router.get("", response_model=Page[SubmissionOut])
+def list_submissions(
+    status_filter: str | None = Query(None, alias="status", pattern="^(pending|approved|rejected)$"),
+    q: str | None = Query(None, max_length=100),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(12, ge=1, le=50),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admins see every submission. Everyone else sees only their own."""
+    is_admin = user.role == "admin"
+    stmt = select(DealSubmission).options(selectinload(DealSubmission.user), selectinload(DealSubmission.category)).order_by(DealSubmission.id.desc())
+    if not is_admin:
+        stmt = stmt.where(DealSubmission.user_id == user.id)
+    if status_filter:
+        stmt = stmt.where(DealSubmission.status == status_filter)
+    if q:
+        pattern = like_pattern(q.strip()[:50])
+        stmt = stmt.where(or_(DealSubmission.title.like(pattern, escape="\\"), DealSubmission.shop_name.like(pattern, escape="\\")))
+    items, total = paginate(db, stmt, page, page_size)
+    return make_page([_out(s, is_admin) for s in items], total, page, page_size)
+
+
+def _pending_submission(db: Session, submission_id: int) -> DealSubmission:
+    sub = db.get(DealSubmission, submission_id)
+    if not sub:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Submission not found")
+    if sub.status != "pending":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This submission was already {sub.status}")
+    return sub
+
+
+@router.put("/{submission_id}/approve", response_model=SubmissionOut)
+def approve(submission_id: int, request: Request, body: ReviewRequest | None = None,
+            db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    """Turns the submission into a real deal (creating the shop if it is new)."""
+    body = body or ReviewRequest()
+    sub = _pending_submission(db, submission_id)
+    if sub.expiry_date < date.today():
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This deal has already expired. Reject it instead.")
+    if sub.category_id is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The category of this submission was deleted. Reject it instead.")
+
+    shop = db.scalar(select(Shop).where(func.lower(Shop.name) == sub.shop_name.lower()))
+    if shop is None:
+        shop = Shop(name=sub.shop_name, slug=unique_slug(db, Shop, sub.shop_name, "shop"), category_id=sub.category_id, is_active=True)
+        db.add(shop)
+        db.flush()
+
+    discount = Discount(
+        shop_id=shop.id, category_id=sub.category_id, title=sub.title, description=sub.description,
+        discount_percent=sub.discount_percent, original_price=sub.original_price, discounted_price=sub.discounted_price,
+        coupon_code=sub.coupon_code, deal_type="coupon" if sub.coupon_code else "sale", availability="online",
+        start_date=sub.start_date, expiry_date=sub.expiry_date, source_url=sub.source_url,
+        is_published=body.publish, created_by=sub.user_id,
+    )
+    db.add(discount)
+    db.flush()
+
+    sub.status, sub.admin_note = "approved", body.admin_note
+    sub.reviewed_by, sub.reviewed_at, sub.discount_id = admin.id, datetime.now(), discount.id
+    log_action(db, admin, request, "approve", "submission", sub.id, f"{sub.title} -> deal #{discount.id}")
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Could not create the shop or deal. Please try again.")
+    db.refresh(sub)
+    return _out(sub, show_user=True)
+
+
+@router.put("/{submission_id}/reject", response_model=SubmissionOut)
+def reject(submission_id: int, request: Request, body: ReviewRequest | None = None,
+           db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    body = body or ReviewRequest()
+    sub = _pending_submission(db, submission_id)
+    sub.status, sub.admin_note = "rejected", body.admin_note
+    sub.reviewed_by, sub.reviewed_at = admin.id, datetime.now()
+    log_action(db, admin, request, "reject", "submission", sub.id, sub.title)
+    db.commit()
+    db.refresh(sub)
+    return _out(sub, show_user=True)
+<<<END>>>
+<<<FILE backend/routers/uploads.py>>>
+from typing import Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+
+from backend.config import get_settings
+from backend.dependencies.auth import require_admin
+from backend.models import User
+from backend.utils.uploads import detect_image_type
+
+router = APIRouter(prefix="/api/uploads", tags=["Uploads"])
+settings = get_settings()
+
+
+@router.post("/image", status_code=status.HTTP_201_CREATED)
+async def upload_image(
+    kind: Literal["logos", "categories", "misc"] = "logos",
+    file: UploadFile = File(...),
+    admin: User = Depends(require_admin),
+):
+    """Admin only. Returns {"url": "/uploads/logos/<random>.png"} to store in a shop's logo_url."""
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    data = await file.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise HTTPException(413, f"Image is too large (max {settings.MAX_UPLOAD_MB} MB)")
+    extension = detect_image_type(data[:16])
+    if extension is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Only JPG, PNG or WEBP images are allowed")
+    folder = settings.upload_path / kind
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"{uuid4().hex}.{extension}"  # our own random name; the uploaded file name is never used
+    (folder / name).write_bytes(data)
+    return {"url": f"/uploads/{kind}/{name}"}
+<<<END>>>
+<<<FILE backend/schemas/__init__.py>>>
+<<<END>>>
+<<<FILE backend/schemas/activity.py>>>
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from backend.schemas.auth import UserOut
+from backend.schemas.catalog import CategoryBrief, Money, Text, Url
+
+
+class SubmissionIn(BaseModel):
+    shop_name: str = Field(min_length=2, max_length=120)
+    title: str = Field(min_length=3, max_length=200)
+    category_id: int
+    discount_percent: int = Field(ge=0, le=100)
+    original_price: Money
+    discounted_price: Money
+    coupon_code: Text = Field(None, max_length=50)
+    description: Text = Field(None, max_length=2000)
+    start_date: date
+    expiry_date: date
+    source_url: Url = None
+
+    @field_validator("shop_name", "title")
+    @classmethod
+    def tidy(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @model_validator(mode="after")
+    def check_consistency(self):
+        if self.expiry_date < self.start_date:
+            raise ValueError("Expiry date cannot be before the start date")
+        if self.expiry_date < date.today():
+            raise ValueError("This deal has already expired")
+        if self.original_price is not None and self.discounted_price is not None and self.discounted_price > self.original_price:
+            raise ValueError("Discounted price cannot be higher than the original price")
+        return self
+
+
+class SubmitterBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    full_name: str
+    email: str
+
+
+class SubmissionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    shop_name: str
+    title: str
+    category: CategoryBrief | None = None
+    discount_percent: int
+    original_price: float | None = None
+    discounted_price: float | None = None
+    coupon_code: str | None = None
+    description: str | None = None
+    start_date: date
+    expiry_date: date
+    source_url: str | None = None
+    status: str
+    admin_note: str | None = None
+    reviewed_at: datetime | None = None
+    discount_id: int | None = None
+    created_at: datetime | None = None
+    submitted_by: SubmitterBrief | None = None  # shown to admins only
+
+
+class ReviewRequest(BaseModel):
+    admin_note: Text = Field(None, max_length=500)
+    publish: bool = True  # approve only: publish the new deal right away
+
+
+class UserStatusRequest(BaseModel):
+    is_active: bool
+
+
+class AdminUserOut(UserOut):
+    submissions_count: int = 0
+    favorites_count: int = 0
+<<<END>>>
+<<<FILE backend/schemas/auth.py>>>
+"""Pydantic models: they validate everything the browser sends us."""
+from datetime import datetime
+import re
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+
+def _check_password_strength(p: str) -> str:
+    if len(p) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    if len(p.encode("utf-8")) > 72:  # bcrypt only reads the first 72 bytes
+        raise ValueError("Password is too long (max 72 characters)")
+    if not re.search(r"[A-Za-z]", p) or not re.search(r"\d", p):
+        raise ValueError("Password must contain at least one letter and one number")
+    return p
+
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str
+    confirm_password: str
+
+    @field_validator("full_name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Please enter your full name")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def strong_password(cls, v: str) -> str:
+        return _check_password_strength(v)
+
+    @model_validator(mode="after")
+    def passwords_match(self):
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+        return self
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    """What we send back about a user. The password hash is never included."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: EmailStr
+    role: str
+    is_active: bool
+    created_at: datetime
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class ProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+
+    @field_validator("full_name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        return " ".join(v.split())
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str
+    confirm_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def strong_password(cls, v: str) -> str:
+        return _check_password_strength(v)
+
+    @model_validator(mode="after")
+    def passwords_match(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+        return self
+
+
+class MessageResponse(BaseModel):
+    message: str
+<<<END>>>
+<<<FILE backend/schemas/catalog.py>>>
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+
+from backend.utils.validators import blank_to_none, clean_icon, clean_media, clean_url
+
+Url = Annotated[str | None, AfterValidator(clean_url)]
+Media = Annotated[str | None, AfterValidator(clean_media)]
+Icon = Annotated[str | None, AfterValidator(clean_icon)]
+Text = Annotated[str | None, BeforeValidator(blank_to_none)]
+Money = Annotated[Decimal | None, Field(default=None, ge=0, max_digits=10, decimal_places=2)]
+
+DealType = Literal["coupon", "sale", "cashback", "free_delivery"]
+Availability = Literal["online", "in_store", "both"]
+
+
+# ---------- categories ----------
+class CategoryBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    slug: str
+    icon: str | None = None
+
+
+class CategoryOut(CategoryBrief):
+    deal_count: int = 0
+    shop_count: int = 0
+    created_at: datetime | None = None
+
+
+class CategoryIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    icon: Icon = None
+
+    @field_validator("name")
+    @classmethod
+    def tidy(cls, v: str) -> str:
+        return " ".join(v.split())
+
+
+# ---------- shops ----------
+class ShopBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    slug: str
+    logo_url: str | None = None
+    website_url: str | None = None
+
+
+class ShopOut(ShopBrief):
+    category: CategoryBrief | None = None
+    description: str | None = None
+    is_active: bool = True
+    active_deals_count: int = 0
+    created_at: datetime | None = None
+
+
+class ShopIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    category_id: int | None = None
+    description: Text = Field(None, max_length=500)
+    logo_url: Media = None
+    website_url: Url = None
+    is_active: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def tidy(cls, v: str) -> str:
+        return " ".join(v.split())
+
+
+# ---------- discounts ----------
+class DiscountIn(BaseModel):
+    shop_id: int
+    category_id: int | None = None  # defaults to the shop's category
+    title: str = Field(min_length=3, max_length=200)
+    description: Text = Field(None, max_length=2000)
+    discount_percent: int = Field(ge=0, le=100)
+    original_price: Money
+    discounted_price: Money
+    coupon_code: Text = Field(None, max_length=50)
+    deal_type: DealType = "sale"
+    availability: Availability = "online"
+    start_date: date
+    expiry_date: date
+    terms: Text = Field(None, max_length=2000)
+    source_url: Url = None
+    is_published: bool = True
+
+    @model_validator(mode="after")
+    def check_consistency(self):
+        if self.expiry_date < self.start_date:
+            raise ValueError("Expiry date cannot be before the start date")
+        if self.original_price is not None and self.discounted_price is not None and self.discounted_price > self.original_price:
+            raise ValueError("Discounted price cannot be higher than the original price")
+        return self
+
+
+class DiscountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    title: str
+    description: str | None = None
+    discount_percent: int
+    original_price: float | None = None
+    discounted_price: float | None = None
+    coupon_code: str | None = None
+    deal_type: str
+    availability: str
+    start_date: date
+    expiry_date: date
+    terms: str | None = None
+    source_url: str | None = None
+    is_published: bool
+    views_count: int = 0
+    created_at: datetime | None = None
+    shop: ShopBrief
+    category: CategoryBrief
+    # computed for each request
+    status: str = "active"        # active | expired | upcoming
+    days_left: int = 0
+    is_favorite: bool = False
+
+
+class PublishRequest(BaseModel):
+    is_published: bool
+<<<END>>>
+<<<FILE backend/schemas/common.py>>>
+from math import ceil
+from typing import Generic, TypeVar
+
+from pydantic import BaseModel
+
+T = TypeVar("T")
+
+
+class Page(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+def make_page(items, total: int, page: int, page_size: int) -> dict:
+    return {"items": items, "total": total, "page": page, "page_size": page_size, "pages": max(1, ceil(total / page_size))}
+<<<END>>>
+<<<FILE backend/services/__init__.py>>>
+<<<END>>>
+<<<FILE backend/services/common.py>>>
+import re
+import unicodedata
+from datetime import date
+
+from fastapi import Request
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from backend.models import AdminActivityLog, Discount, Favorite, User
+
+
+def slugify(text: str, fallback: str = "item") -> str:
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:90] or fallback
+
+
+def unique_slug(db: Session, model, text: str, fallback: str, exclude_id: int | None = None) -> str:
+    base = slugify(text, fallback)
+    slug, n = base, 2
+    while True:
+        query = select(model.id).where(model.slug == slug)
+        if exclude_id:
+            query = query.where(model.id != exclude_id)
+        if db.scalar(query) is None:
+            return slug
+        slug = f"{base}-{n}"
+        n += 1
+
+
+def log_action(db: Session, admin: User, request: Request, action: str, entity_type: str,
+               entity_id: int | None, details: str | None = None) -> None:
+    """Adds an audit-log row; it is saved by the caller's db.commit() together with the change itself."""
+    db.add(AdminActivityLog(
+        admin_id=admin.id, action=action, entity_type=entity_type, entity_id=entity_id,
+        details=(details or "")[:500] or None, ip_address=request.client.host if request.client else None,
+    ))
+
+
+def paginate(db: Session, stmt, page: int, page_size: int, rows: bool = False):
+    total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
+    paged = stmt.limit(page_size).offset((page - 1) * page_size)
+    result = db.execute(paged).unique().all() if rows else db.scalars(paged).unique().all()
+    return result, total
+
+
+def deal_status(d: Discount, today: date | None = None) -> str:
+    today = today or date.today()
+    if d.start_date > today:
+        return "upcoming"
+    return "expired" if d.expiry_date < today else "active"
+
+
+def active_conditions(today: date | None = None):
+    """SQL conditions for a deal that is published and currently running."""
+    today = today or date.today()
+    return (Discount.is_published.is_(True), Discount.start_date <= today, Discount.expiry_date >= today)
+
+
+def favorite_ids(db: Session, user: User | None, discount_ids: list[int]) -> set[int]:
+    if not user or not discount_ids:
+        return set()
+    return set(db.scalars(select(Favorite.discount_id).where(Favorite.user_id == user.id, Favorite.discount_id.in_(discount_ids))))
+<<<END>>>
+<<<FILE backend/services/discounts.py>>>
+"""Search, filter and sort logic for discounts (used by the public list and the admin list)."""
+from dataclasses import dataclass
+from datetime import date
+from typing import Literal
+
+from fastapi import HTTPException, Query, status
+from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session, contains_eager
+
+from backend.models import Category, Discount, Shop, User
+from backend.schemas.catalog import DiscountOut
+from backend.services.common import deal_status, favorite_ids
+from backend.utils.validators import like_pattern
+
+
+@dataclass
+class DiscountFilters:
+    q: str | None = Query(None, max_length=100, description="Search title, shop, category, description")
+    category_id: int | None = None
+    category: str | None = Query(None, max_length=100, description="Category slug")
+    shop_id: int | None = None
+    min_percent: int | None = Query(None, ge=0, le=100)
+    max_percent: int | None = Query(None, ge=0, le=100)
+    deal_type: Literal["coupon", "sale", "cashback", "free_delivery"] | None = None
+    availability: Literal["online", "in_store"] | None = None
+    status: Literal["active", "expired", "upcoming", "all"] = "active"
+    expires_before: date | None = None
+    expires_after: date | None = None
+    sort: Literal["newest", "highest_discount", "lowest_discount", "expiring_soon", "popular"] = "newest"
+    published: Literal["yes", "no", "all"] = Query("yes", description="Admin only")
+
+
+def plain_filters(**overrides) -> DiscountFilters:
+    """Filters for code (not a web request): every field gets a real value instead of a Query() placeholder."""
+    values = dict(q=None, category_id=None, category=None, shop_id=None, min_percent=None, max_percent=None, deal_type=None,
+                  availability=None, status="all", expires_before=None, expires_after=None, sort="newest", published="all")
+    values.update(overrides)
+    return DiscountFilters(**values)
+
+
+def build_discount_query(f: DiscountFilters, is_admin: bool):
+    today = date.today()
+    if not is_admin and (f.published != "yes" or f.status == "upcoming"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required for this filter")
+    if f.min_percent is not None and f.max_percent is not None and f.min_percent > f.max_percent:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "min_percent cannot be higher than max_percent")
+
+    stmt = (
+        select(Discount)
+        .join(Shop, Shop.id == Discount.shop_id)
+        .join(Category, Category.id == Discount.category_id)
+        .options(contains_eager(Discount.shop), contains_eager(Discount.category))
+    )
+
+    # visibility
+    if is_admin:
+        if f.published == "yes":
+            stmt = stmt.where(Discount.is_published.is_(True))
+        elif f.published == "no":
+            stmt = stmt.where(Discount.is_published.is_(False))
+    else:
+        stmt = stmt.where(Discount.is_published.is_(True), Shop.is_active.is_(True), Discount.start_date <= today)
+
+    # active / expired
+    if f.status == "active":
+        stmt = stmt.where(Discount.start_date <= today, Discount.expiry_date >= today)
+    elif f.status == "expired":
+        stmt = stmt.where(Discount.expiry_date < today)
+    elif f.status == "upcoming":
+        stmt = stmt.where(Discount.start_date > today)
+
+    # text search: every word must match at least one of the four fields
+    if f.q:
+        for term in f.q.split()[:5]:
+            pattern = like_pattern(term[:50])
+            stmt = stmt.where(or_(
+                Discount.title.like(pattern, escape="\\"),
+                Discount.description.like(pattern, escape="\\"),
+                Shop.name.like(pattern, escape="\\"),
+                Category.name.like(pattern, escape="\\"),
+            ))
+
+    if f.category_id:
+        stmt = stmt.where(Discount.category_id == f.category_id)
+    if f.category:
+        stmt = stmt.where(Category.slug == f.category)
+    if f.shop_id:
+        stmt = stmt.where(Discount.shop_id == f.shop_id)
+    if f.min_percent is not None:
+        stmt = stmt.where(Discount.discount_percent >= f.min_percent)
+    if f.max_percent is not None:
+        stmt = stmt.where(Discount.discount_percent <= f.max_percent)
+    if f.deal_type:
+        stmt = stmt.where(Discount.deal_type == f.deal_type)
+    if f.availability:  # a deal that is "both" matches online and in-store
+        stmt = stmt.where(Discount.availability.in_([f.availability, "both"]))
+    if f.expires_before:
+        stmt = stmt.where(Discount.expiry_date <= f.expires_before)
+    if f.expires_after:
+        stmt = stmt.where(Discount.expiry_date >= f.expires_after)
+
+    order = {
+        "highest_discount": (Discount.discount_percent.desc(), Discount.id.desc()),
+        "lowest_discount": (Discount.discount_percent.asc(), Discount.id.desc()),
+        "expiring_soon": (Discount.expiry_date.asc(), Discount.id.asc()),
+        "newest": (Discount.created_at.desc(), Discount.id.desc()),
+        "popular": (Discount.views_count.desc(), Discount.id.desc()),   # most viewed = trending
+    }[f.sort]
+    return stmt.order_by(*order)
+
+
+def to_discount_out(d: Discount, fav_ids: set[int], today: date | None = None) -> DiscountOut:
+    today = today or date.today()
+    out = DiscountOut.model_validate(d)
+    out.status = deal_status(d, today)
+    out.days_left = max((d.expiry_date - today).days, 0)
+    out.is_favorite = d.id in fav_ids
+    return out
+
+
+def serialize_discounts(db: Session, discounts: list[Discount], user: User | None) -> list[DiscountOut]:
+    favs = favorite_ids(db, user, [d.id for d in discounts])
+    return [to_discount_out(d, favs) for d in discounts]
+<<<END>>>
+<<<FILE backend/services/stats.py>>>
+"""Numbers for the admin dashboard and reports. Everything is calculated from the database."""
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session
+
+from backend.models import Category, DealSubmission, Discount, Favorite, Shop, User
+from backend.services.common import deal_status
+
+
+def _count(db: Session, model, *where) -> int:
+    return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+
+def _growth(db: Session, model, *where) -> float | None:
+    """Percent change of the total compared with 30 days ago (None if there was nothing back then)."""
+    cutoff = datetime.now() - timedelta(days=30)
+    total, before = _count(db, model, *where), _count(db, model, *where, model.created_at < cutoff)
+    return None if before == 0 else round((total - before) / before * 100, 1)
+
+
+def dashboard(db: Session, days: int = 7) -> dict:
+    today = date.today()
+    active = (Discount.is_published.is_(True), Discount.start_date <= today, Discount.expiry_date >= today)
+    users_where = (User.role == "user",)
+
+    # running total of discounts at the end of each of the last N days
+    start = today - timedelta(days=days - 1)
+    base = _count(db, Discount, func.date(Discount.created_at) < str(start))
+    per_day = {str(d): n for d, n in db.execute(
+        select(func.date(Discount.created_at), func.count()).where(func.date(Discount.created_at) >= str(start)).group_by(func.date(Discount.created_at)))}
+    series, running = [], base
+    for i in range(days):
+        day = str(start + timedelta(days=i))
+        running += per_day.get(day, 0)
+        series.append({"date": day, "total": running})
+
+    breakdown = [{"name": n, "count": c} for n, c in db.execute(
+        select(Category.name, func.count(Discount.id)).join(Discount, Discount.category_id == Category.id)
+        .group_by(Category.id, Category.name).order_by(func.count(Discount.id).desc(), Category.name))]
+    top = breakdown[:3]
+    others = sum(item["count"] for item in breakdown[3:])
+    if others:
+        top.append({"name": "Others", "count": others})
+
+    recent = db.execute(
+        select(Discount, Shop, Category).join(Shop, Shop.id == Discount.shop_id).join(Category, Category.id == Discount.category_id)
+        .order_by(Discount.created_at.desc(), Discount.id.desc()).limit(5)).all()
+
+    return {
+        "cards": {
+            "total_discounts": _count(db, Discount),
+            "active_discounts": _count(db, Discount, *active),
+            "expired_discounts": _count(db, Discount, Discount.expiry_date < today),
+            "total_shops": _count(db, Shop),
+            "total_categories": _count(db, Category),
+            "registered_users": _count(db, User, *users_where),
+            "pending_submissions": _count(db, DealSubmission, DealSubmission.status == "pending"),
+        },
+        "growth_vs_last_month": {
+            "discounts": _growth(db, Discount), "shops": _growth(db, Shop), "users": _growth(db, User, *users_where),
+        },
+        "discounts_over_time": series,
+        "category_breakdown": top,
+        "recent_discounts": [
+            {"id": d.id, "title": d.title, "shop_name": s.name, "shop_logo_url": s.logo_url, "category_name": c.name,
+             "discount_percent": d.discount_percent, "status": deal_status(d, today), "is_published": d.is_published}
+            for d, s, c in recent
+        ],
+    }
+
+
+def reports(db: Session) -> dict:
+    today = date.today()
+    is_active = (Discount.is_published.is_(True), Discount.start_date <= today, Discount.expiry_date >= today)
+
+    by_category = [
+        {"category": name, "total": int(total or 0), "active": int(active or 0)}
+        for name, total, active in db.execute(
+            select(Category.name, func.count(Discount.id),
+                   func.sum(case((Discount.is_published.is_(True) & (Discount.start_date <= today) & (Discount.expiry_date >= today), 1), else_=0)))
+            .outerjoin(Discount, Discount.category_id == Category.id).group_by(Category.id, Category.name).order_by(Category.name))
+    ]
+
+    shop_stats = {sid: {"views": int(v or 0), "deals": n} for sid, v, n in db.execute(
+        select(Discount.shop_id, func.sum(Discount.views_count), func.count()).group_by(Discount.shop_id))}
+    shop_favs = dict(db.execute(select(Discount.shop_id, func.count(Favorite.id)).join(Favorite, Favorite.discount_id == Discount.id).group_by(Discount.shop_id)).all())
+    shops = []
+    for shop in db.scalars(select(Shop)):
+        s = shop_stats.get(shop.id, {"views": 0, "deals": 0})
+        shops.append({"id": shop.id, "name": shop.name, "logo_url": shop.logo_url, "deals": s["deals"],
+                      "views": s["views"], "favorites": shop_favs.get(shop.id, 0)})
+    shops.sort(key=lambda s: (s["views"] + s["favorites"], s["deals"]), reverse=True)
+
+    by_status = dict(db.execute(select(DealSubmission.status, func.count()).group_by(DealSubmission.status)).all())
+    top_submitters = [{"user_id": uid, "name": name, "submissions": n} for uid, name, n in db.execute(
+        select(User.id, User.full_name, func.count(DealSubmission.id)).join(DealSubmission, DealSubmission.user_id == User.id)
+        .group_by(User.id, User.full_name).order_by(func.count(DealSubmission.id).desc()).limit(5))]
+
+    return {
+        "discounts_by_category": by_category,
+        "popular_shops": shops[:10],
+        "active_vs_expired": {
+            "active": _count(db, Discount, *is_active),
+            "expired": _count(db, Discount, Discount.expiry_date < today),
+            "upcoming": _count(db, Discount, Discount.start_date > today),
+            "unpublished": _count(db, Discount, Discount.is_published.is_(False)),
+        },
+        "submissions": {
+            "pending": by_status.get("pending", 0), "approved": by_status.get("approved", 0),
+            "rejected": by_status.get("rejected", 0), "total": sum(by_status.values()), "top_submitters": top_submitters,
+        },
+    }
+<<<END>>>
+<<<FILE backend/tests/__init__.py>>>
+<<<END>>>
+<<<FILE backend/tests/conftest.py>>>
+import os
+import tempfile
+
+# must be set before the app is imported; tests use a throw-away SQLite file, never your MySQL data
+os.environ.setdefault("DATABASE_URL", "sqlite:///" + os.path.join(tempfile.gettempdir(), "discodeal_test.db"))
+os.environ.setdefault("SECRET_KEY", "test-secret-key-that-is-long-enough-1234567890")
+os.environ["UPLOAD_DIR"] = "uploads_test"
+<<<END>>>
