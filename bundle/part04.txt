@@ -1,0 +1,568 @@
+<<<FILE frontend/css/pages.css>>>
+/* DiscoDeal - public pages (home, categories, shops, deals). Uses the tokens from base.css */
+.muted{color:var(--c-muted);font-size:.85rem}
+.page-title{font-size:1.6rem;margin:28px 0 4px}
+.page-sub{color:var(--c-muted);margin-bottom:16px}
+.view-all{font-size:.9rem;color:var(--c-mauve-dark)}
+.view-all:hover{text-decoration:underline}
+
+/* ---------- Hero ---------- */
+.hero{background:var(--c-cream)}
+.hero .container{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;padding-top:34px;padding-bottom:34px}
+.hero-text{border-left:56px solid var(--c-mauve);padding:18px 0 18px 24px}
+.hero-text h1{font-size:2.1rem;line-height:1.2;max-width:15ch}
+.hero-text p{margin-top:12px;color:var(--c-muted);font-size:1.05rem}
+.hero-art{display:grid;grid-template-columns:1fr 1.1fr .9fr;grid-template-rows:130px 130px;gap:10px}
+.tile{position:relative;border-radius:6px;overflow:hidden;display:grid;place-items:center;color:rgba(255,255,255,.9);font-size:2.4rem}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile-a{grid-column:1/span 2;grid-row:1;background:linear-gradient(135deg,#e7c9c0,#c99a8c)}
+.tile-b{grid-column:2/span 2;grid-row:2;background:linear-gradient(135deg,#4a3328,#1f0f0a)}
+.tile-c{grid-column:3;grid-row:1;background:linear-gradient(160deg,#e8822f,#b3541a)}
+
+/* ---------- Category tiles ---------- */
+.cat-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.cat-tile{background:var(--c-card-soft);border-radius:8px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:.85rem;transition:background .15s}
+.cat-tile i{font-size:1.4rem}
+.cat-tile img{width:28px;height:28px;object-fit:contain}
+.cat-tile:hover,.cat-tile.active{background:var(--c-tan)}
+.cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.cat-tile.big{padding:34px 10px;gap:12px;font-size:1rem}
+.cat-tile.big i{font-size:2.6rem}
+.cat-tile.big img{width:48px;height:48px}
+.cat-count{color:var(--c-muted);font-size:.8rem}
+
+/* ---------- Filter chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+
+/* ---------- Deal cards ---------- */
+.deal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.deal-card{background:var(--c-card);border-radius:8px;box-shadow:var(--shadow);padding:14px 14px 12px;display:flex;flex-direction:column;gap:6px;min-height:176px}
+.deal-top{display:flex;align-items:center;gap:8px}
+.deal-shop{font-weight:700;margin-right:auto}
+.deal-shop:hover{text-decoration:underline}
+.deal-meta{font-size:.75rem;color:var(--c-muted)}
+.deal-title{font-size:.95rem;font-weight:400}
+.deal-title a:hover{text-decoration:underline}
+.price{display:flex;gap:8px;align-items:baseline;margin-top:auto}
+.price-old{color:var(--c-muted);font-size:.8rem}
+.price-now{font-weight:700;font-size:1.05rem}
+.deal-foot{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--c-muted)}
+.deal-expiry.soon{color:var(--c-danger)}
+.deal-expiry.expired{color:var(--c-danger);font-weight:700}
+.deal-link{color:var(--c-mauve-dark);font-weight:700}
+.deal-link:hover{text-decoration:underline}
+.fav-btn{background:none;border:0;font-size:1rem;color:var(--c-muted);padding:2px 4px;line-height:1}
+.fav-btn:hover,.fav-btn.on{color:#c0392b}
+.fav-btn:disabled{opacity:.5}
+.skeleton{background:linear-gradient(90deg,#efe9e1 25%,#f7f3ee 50%,#efe9e1 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;box-shadow:none;min-height:160px;border-radius:8px}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+.state{grid-column:1/-1;text-align:center;padding:36px 12px;color:var(--c-muted)}
+.state i{font-size:2rem;margin-bottom:10px;display:block}
+.state .btn{margin-top:12px}
+.state.error i{color:var(--c-danger)}
+.more-wrap{text-align:center;margin:22px 0 6px}
+
+/* ---------- Shop cards ---------- */
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.shop-card{background:var(--c-card);border-radius:8px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
+.shop-head{display:flex;gap:12px;align-items:center}
+.shop-head h3{font-size:1.05rem}
+.shop-head h3 a:hover{text-decoration:underline}
+.shop-logo{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--c-card-soft)}
+.shop-logo.lg{width:84px;height:84px}
+.shop-logo.placeholder{display:grid;place-items:center;font-weight:700;font-size:1.2rem;background:var(--c-mauve);color:#fff}
+.shop-logo.lg.placeholder{font-size:2rem}
+.shop-desc{font-size:.88rem;color:var(--c-muted);min-height:2.6em}
+.shop-count{font-size:.85rem}
+.shop-actions{display:flex;gap:8px;margin-top:auto}
+
+/* ---------- Toolbar (search + selects) ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.toolbar input,.toolbar select{height:38px;border:1px solid #cfc3b8;border-radius:6px;padding:0 10px;background:#fff;font-family:var(--font);font-size:.95rem}
+.toolbar input[type=search]{flex:1;min-width:200px}
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:22px 0 6px}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- Deals page (filters + list) ---------- */
+.deals-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+.filters{background:var(--c-card-soft);border-radius:8px;padding:14px;font-size:.88rem}
+.filters fieldset{border:0;margin-bottom:14px}
+.filters legend{font-weight:700;margin-bottom:6px}
+.filters label{display:flex;gap:8px;align-items:center;padding:2px 0;cursor:pointer}
+.filters select{width:100%;height:34px;border:1px solid #cfc3b8;border-radius:6px;background:#fff;font-family:var(--font)}
+.filters-toggle{display:none;margin-bottom:12px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.results-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.results-bar .count{color:var(--c-muted);font-size:.9rem;margin-right:auto}
+.tag{display:inline-flex;gap:6px;align-items:center;background:var(--c-card-soft);border-radius:999px;padding:3px 12px;font-size:.82rem}
+.tag button{background:none;border:0;font-size:1rem;line-height:1}
+
+/* ---------- Shop + deal detail ---------- */
+.shop-hero{display:flex;gap:20px;align-items:center;background:var(--c-cream);border-radius:10px;padding:22px;margin:24px 0}
+.shop-hero h1{font-size:1.6rem}
+.shop-hero p{margin-top:6px}
+.shop-hero .links{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin:6px 0 16px}
+.deal-detail{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;margin:26px 0}
+.panel{background:var(--c-card);border-radius:10px;box-shadow:var(--shadow);padding:22px}
+.panel h1{font-size:1.5rem;margin:8px 0}
+.panel h2{font-size:1.05rem;margin:18px 0 6px}
+.panel .shop-line{display:flex;align-items:center;gap:10px}
+.big-prices{display:flex;gap:12px;align-items:baseline;margin:12px 0}
+.big-prices .price-now{font-size:1.8rem}
+.coupon{display:flex;gap:10px;align-items:center;border:2px dashed var(--c-mauve);border-radius:8px;padding:10px 14px;margin:8px 0}
+.coupon code{font-size:1.2rem;letter-spacing:2px;font-weight:700;margin-right:auto}
+.facts{display:grid;gap:10px;font-size:.92rem}
+.facts div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee5db;padding-bottom:8px}
+.facts dt{color:var(--c-muted)}
+.facts dd{font-weight:700;text-align:right}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;background:var(--c-ok);color:#fff}
+.pill.expired{background:var(--c-danger)}
+.pill.upcoming{background:var(--c-muted)}
+.cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.prewrap{white-space:pre-line}
+
+/* ---------- Responsive ---------- */
+@media(max-width:900px){
+  .hero .container{grid-template-columns:1fr}
+  .cat-row,.strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .deal-grid,.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .deals-layout{grid-template-columns:1fr}
+  .filters{display:none}
+  .filters.open{display:block}
+  .filters-toggle{display:inline-block}
+  .deal-detail{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .deal-grid,.shop-grid,.cat-grid{grid-template-columns:1fr}
+  .cat-row,.strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hero-text{border-left-width:28px;padding-left:16px}
+  .hero-text h1{font-size:1.6rem}
+  .hero-art{grid-template-rows:100px 100px}
+  .shop-hero{flex-direction:column;text-align:center}
+}
+<<<END>>>
+<<<FILE frontend/css/user.css>>>
+/* DiscoDeal - login, register, submit deal and profile pages */
+.auth-main{padding:34px 20px 10px}
+.auth-brand{text-align:center;margin-bottom:18px}
+.auth-brand h1{font-size:2.3rem;color:var(--c-mauve-dark)}
+.auth-brand p{font-weight:700;font-size:.9rem}
+.auth-card{max-width:460px;margin:0 auto;background:var(--c-cream);border-radius:12px;padding:26px;box-shadow:var(--shadow)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.auth-tab{text-align:center;padding:9px;border-radius:6px;font-size:1.05rem;color:var(--c-mauve-dark)}
+.auth-tab.active{background:var(--c-mauve);color:#fff}
+.auth-tab:not(.active):hover{background:#e8dfd4}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 14px;font-size:.92rem}
+.check{display:flex;gap:6px;align-items:center;cursor:pointer}
+.link-btn{background:none;border:0;color:var(--c-mauve-dark);font-size:.92rem;text-decoration:underline}
+.btn-block{display:block;width:100%;padding:11px;font-size:1rem}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.or{text-align:center;margin:12px 0;color:var(--c-muted)}
+.switch{text-align:center;margin-top:16px;font-size:.92rem}
+.switch a{text-decoration:underline}
+.hint{font-size:.78rem;color:var(--c-muted);margin-top:3px}
+.field input[aria-invalid=true]{border-color:var(--c-danger)}
+.form-wide{max-width:860px;margin:0 0 30px}
+.form-narrow{max-width:520px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.success{max-width:520px;text-align:center;margin:20px auto}
+.success i{font-size:2.6rem;color:var(--c-ok)}
+.sub-card{background:var(--c-card);border-radius:8px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:start}
+.sub-card h3{font-size:1rem}
+.sub-card .note{grid-column:1/-1;font-size:.88rem;background:var(--c-card-soft);padding:8px 10px;border-radius:6px}
+.pill.pending{background:#b8860b}
+.pill.approved{background:var(--c-ok)}
+.pill.rejected{background:var(--c-danger)}
+@media(max-width:700px){.form-grid{grid-template-columns:1fr}.sub-card{grid-template-columns:1fr}}
+<<<END>>>
+<<<FILE frontend/index.html>>>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiscoDeal - Find savings for every part of your day</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/pages.css">
+</head>
+<body>
+<div id="site-header" data-active="home"></div>
+<main>
+  <section class="hero">
+    <div class="container">
+      <div class="hero-text">
+        <h1>Find savings for every part of your day.</h1>
+        <p>Shop all in one place.</p>
+      </div>
+      <!-- Export your Figma hero photos as /assets/hero-1.jpg, hero-2.jpg, hero-3.jpg and they replace these tiles -->
+      <div class="hero-art" aria-hidden="true">
+        <div class="tile tile-a"><i class="fa-solid fa-spray-can-sparkles"></i><img src="/assets/hero-1.jpg" alt="" onerror="this.remove()"></div>
+        <div class="tile tile-b"><i class="fa-regular fa-clock"></i><img src="/assets/hero-2.jpg" alt="" onerror="this.remove()"></div>
+        <div class="tile tile-c"><i class="fa-solid fa-shoe-prints"></i><img src="/assets/hero-3.jpg" alt="" onerror="this.remove()"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head"><h2>Category</h2><a class="view-all" href="/pages/categories.html">View All →</a></div>
+    <div class="cat-row" id="category-row"></div>
+
+    <div class="chips" id="pct-chips" role="group" aria-label="Filter by discount">
+      <button class="chip active" data-range="all">All</button>
+      <button class="chip" data-range="20">Up to 20%</button>
+      <button class="chip" data-range="20-50">20–50%</button>
+      <button class="chip" data-range="50">50%+</button>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head"><h2>Trending Deals</h2><a class="view-all" href="/pages/deals.html">See all deals →</a></div>
+    <div class="deal-grid" id="trending"></div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head"><h2>Popular Shops</h2><a class="view-all" href="/pages/shops.html">View all shops →</a></div>
+    <div class="shop-grid" id="popular-shops"></div>
+  </section>
+</main>
+<div id="site-footer"></div>
+<script src="/js/layout.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/home.js"></script>
+</body>
+</html>
+<<<END>>>
+<<<FILE frontend/js/admin-categories.js>>>
+/* Manage Categories */
+Admin.ready.then(() => {
+  const { esc } = UI, root = Admin.content();
+  const ICONS = ["fa-solid fa-shirt", "fa-solid fa-laptop", "fa-solid fa-utensils", "fa-solid fa-spray-can-sparkles", "fa-solid fa-basket-shopping", "fa-solid fa-plane", "fa-solid fa-house",
+                 "fa-solid fa-book", "fa-solid fa-gamepad", "fa-solid fa-dumbbell", "fa-solid fa-car", "fa-solid fa-gift", "fa-solid fa-paw", "fa-solid fa-music", "fa-solid fa-mobile-screen"];
+  root.innerHTML = `<div class="page-head"><p>Categories group deals and shops. Icons use Font Awesome class names.</p><button class="btn" id="add"><i class="fa-solid fa-plus"></i> Create category</button></div>
+    <section class="adm-card"><div class="table-wrap" id="table"></div></section>`;
+  const box = root.querySelector("#table");
+  let items = {};
+  const icon = c => c.icon && c.icon.startsWith("/uploads/") ? `<img src="${esc(c.icon)}" alt="" width="22" height="22">` : `<i class="${esc(c.icon || "fa-solid fa-tag")}"></i>`;
+
+  async function load() {
+    try {
+      const cats = await API.get("/api/categories");
+      items = Object.fromEntries(cats.map(c => [c.id, c]));
+      box.innerHTML = cats.length ? `<table class="adm-table"><thead><tr><th>Icon</th><th>Name</th><th>Slug</th><th>Active deals</th><th>Shops</th><th>Actions</th></tr></thead><tbody>
+        ${cats.map(c => `<tr data-id="${c.id}"><td style="font-size:1.2rem">${icon(c)}</td><td><strong>${esc(c.name)}</strong></td><td>${esc(c.slug)}</td><td>${c.deal_count}</td><td>${c.shop_count}</td>
+          <td><div class="actions"><button class="btn-icon" data-act="edit">Edit</button><button class="btn-icon danger" data-act="delete">Delete</button></div></td></tr>`).join("")}</tbody></table>`
+        : UI.empty("No categories yet.");
+    } catch (e) { box.innerHTML = Admin.failMsg(e); box.querySelector("[data-retry]")?.addEventListener("click", load); }
+  }
+
+  function open(cat) {
+    Admin.formDialog({
+      title: cat ? "Edit category" : "Create category", columns: false, submitLabel: cat ? "Save changes" : "Create category", values: cat || {},
+      fields: [
+        { name: "name", label: "Category name", required: true, maxlength: 80 },
+        { name: "icon", label: "Icon (Font Awesome class)", datalist: ICONS, placeholder: "fa-solid fa-tag", help: "Pick a suggestion or type any class from fontawesome.com/icons. Leave blank for the default tag icon." },
+      ],
+      async onSubmit(v, dlg) {
+        await API.request(cat ? `/api/categories/${cat.id}` : "/api/categories", { method: cat ? "PUT" : "POST", body: { name: v.name, icon: v.icon || null } });
+        dlg.close(); UI.toast(cat ? "Category updated" : "Category created"); load();
+      },
+    });
+  }
+  root.querySelector("#add").addEventListener("click", () => open(null));
+  box.addEventListener("click", async e => {
+    const btn = e.target.closest("[data-act]"); if (!btn) return;
+    const cat = items[btn.closest("tr").dataset.id];
+    if (btn.dataset.act === "edit") return open(cat);
+    if (await Admin.confirm(`Delete the category “${cat.name}”?`)) {
+      try { await API.request(`/api/categories/${cat.id}`, { method: "DELETE" }); UI.toast("Category deleted"); load(); }
+      catch (err) { Admin.notice(err.message, "Could not delete"); }
+    }
+  });
+  load();
+});
+<<<END>>>
+<<<FILE frontend/js/admin-dashboard.js>>>
+/* Admin dashboard: every number and chart point comes from GET /api/admin/dashboard (MySQL) */
+Admin.ready.then(() => {
+  const { esc } = UI, root = Admin.content();
+  const COLORS = ["#3cc3df", "#ffa929", "#5b6ef0", "#ff8a8a"];
+  let days = 7;
+
+  const growth = g => g === null || g === undefined ? `<span class="delta">No data last month</span>`
+    : `<span class="delta ${g >= 0 ? "up" : "down"}">${g >= 0 ? "↑" : "↓"} ${Math.abs(g)}% vs last month</span>`;
+
+  function stat(icon, label, value, extra = "", href = "") {
+    const tag = href ? "a" : "div";
+    return `<${tag} class="stat" ${href ? `href="${href}"` : ""}><span class="ico"><i class="fa-solid ${icon}"></i></span>
+      <div><div class="lbl">${label}</div><div class="num">${value}</div></div>${extra}</${tag}>`;
+  }
+
+  function lineChart(points) {
+    const W = 640, H = 230, L = 38, R = 12, T = 12, B = 28;
+    const max = Math.max(...points.map(p => p.total), 1);
+    const step = max <= 5 ? 1 : Math.pow(10, Math.floor(Math.log10(max / 4))) * ([1, 2, 5].find(m => max / 4 <= m * Math.pow(10, Math.floor(Math.log10(max / 4)))) || 10);
+    const top = Math.ceil(max / step) * step;
+    const x = i => L + (points.length === 1 ? 0 : i * (W - L - R) / (points.length - 1));
+    const y = v => T + (H - T - B) * (1 - v / top);
+    const grid = []; for (let v = 0; v <= top; v += step) grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8e0d6"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6d605b">${v}</text>`);
+    const line = points.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.total)}`).join(" ");
+    const area = `${line} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+    const every = Math.ceil(points.length / 7);
+    const labels = points.map((p, i) => i % every === 0 || i === points.length - 1
+      ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === points.length - 1 ? "end" : i === 0 ? "start" : "middle"}" font-size="11" fill="#6d605b">${new Date(p.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text>` : "").join("");
+    const dots = points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.total)}" r="3.5" fill="#7b5e57"><title>${UI.date(p.date)}: ${p.total} discounts</title></circle>`).join("");
+    return `<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Total discounts over the last ${points.length} days">${grid.join("")}<path d="${area}" fill="#7b5e57" fill-opacity=".12"/><path d="${line}" fill="none" stroke="#7b5e57" stroke-width="2.5"/>${dots}${labels}</svg>`;
+  }
+
+  function donut(items) {
+    const total = items.reduce((s, i) => s + i.count, 0);
+    if (!total) return `<p class="muted">No discounts yet.</p>`;
+    const r = 56, c = 2 * Math.PI * r; let offset = 0;
+    const segs = items.map((it, i) => {
+      const len = it.count / total * c;
+      const seg = `<circle r="${r}" cx="80" cy="80" fill="none" stroke="${COLORS[i % COLORS.length]}" stroke-width="26" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)"><title>${esc(it.name)}: ${it.count}</title></circle>`;
+      offset += len; return seg;
+    }).join("");
+    return `<div class="donut-wrap"><svg viewBox="0 0 160 160" width="170" height="170" role="img" aria-label="Discounts by category">${segs}
+      <text x="80" y="76" text-anchor="middle" font-size="11" fill="#6d605b">Discounts</text><text x="80" y="96" text-anchor="middle" font-size="18" font-weight="700">${total}</text></svg>
+      <ul class="legend">${items.map((it, i) => `<li><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(it.name)} <strong>${it.count}</strong></li>`).join("")}</ul></div>`;
+  }
+
+  async function load() {
+    root.innerHTML = `<div class="stat-cards">${UI.skeleton(4, "stat skeleton")}</div>`;
+    try {
+      const d = await API.get("/api/admin/dashboard", { days });
+      const c = d.cards, g = d.growth_vs_last_month;
+      root.innerHTML = `
+        <div class="stat-cards">
+          ${stat("fa-tag", "Total Discounts", c.total_discounts, growth(g.discounts), "/admin/discounts.html")}
+          ${stat("fa-circle-check", "Active Discounts", c.active_discounts, "", "/admin/discounts.html")}
+          ${stat("fa-hourglass-end", "Expired Discounts", c.expired_discounts, "", "/admin/expired.html")}
+          ${stat("fa-store", "Total Shops", c.total_shops, growth(g.shops), "/admin/shops.html")}
+          ${stat("fa-layer-group", "Total Categories", c.total_categories, "", "/admin/categories.html")}
+          ${stat("fa-users", "Registered Users", c.registered_users, growth(g.users), "/admin/users.html")}
+          ${stat("fa-inbox", "Pending Submissions", c.pending_submissions, "", "/admin/submissions.html")}
+        </div>
+        <div class="charts">
+          <section class="adm-card"><div class="chart-head"><h2>Overview</h2>
+            <select id="range" aria-label="Time range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
+            ${lineChart(d.discounts_over_time)}</section>
+          <section class="adm-card"><h2>Discounts by category</h2>${donut(d.category_breakdown)}</section>
+        </div>
+        <section class="adm-card"><div class="chart-head"><h2>Recent Discounts</h2><a class="btn btn-sm" href="/admin/discounts.html">View Details</a></div>
+          <div class="table-wrap"><table class="adm-table"><thead><tr><th>Discount</th><th>Shop</th><th>Category</th><th>Discount %</th><th>Status</th></tr></thead><tbody>
+          ${d.recent_discounts.map(r => `<tr><td>${esc(r.title)}</td><td><div class="cell-main">${UI.logo({ name: r.shop_name, logo_url: r.shop_logo_url })}${esc(r.shop_name)}</div></td>
+            <td>${esc(r.category_name)}</td><td>${r.discount_percent}%</td><td>${Admin.pill(r.is_published ? r.status : "unpublished")}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No discounts yet.</td></tr>`}
+          </tbody></table></div></section>`;
+      document.getElementById("range").value = String(days);
+      document.getElementById("range").addEventListener("change", e => { days = Number(e.target.value); load(); });
+    } catch (e) {
+      root.innerHTML = Admin.failMsg(e);
+      root.querySelector("[data-retry]")?.addEventListener("click", load);
+    }
+  }
+  load();
+});
+<<<END>>>
+<<<FILE frontend/js/admin-discounts.js>>>
+/* Manage Discounts (also used for the Expired Discounts page) */
+Admin.ready.then(async () => {
+  const { esc } = UI, root = Admin.content();
+  const expiredMode = document.body.dataset.admin === "expired";
+  const state = { q: "", category_id: "", shop_id: "", status: expiredMode ? "expired" : "all", published: "all", sort: "newest", page: 1 };
+  let shops = [], cats = [], request = 0;
+
+  root.innerHTML = `
+    <div class="page-head"><div><p>${expiredMode ? "Offers whose expiry date has passed. Renew them by editing the dates, or delete them." : "Add, edit, publish or remove deals shown on the website."}</p></div>
+      ${expiredMode ? "" : '<button class="btn" id="add"><i class="fa-solid fa-plus"></i> Add discount</button>'}</div>
+    <div class="adm-toolbar">
+      <input type="search" id="q" placeholder="Search title, shop, category" aria-label="Search discounts" maxlength="100">
+      <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+      <select id="f-shop" aria-label="Shop"><option value="">All shops</option></select>
+      ${expiredMode ? "" : `<select id="f-status" aria-label="Status"><option value="all">Any status</option><option value="active">Active</option><option value="expired">Expired</option><option value="upcoming">Upcoming</option></select>`}
+      <select id="f-pub" aria-label="Published"><option value="all">Published or not</option><option value="yes">Published</option><option value="no">Unpublished</option></select>
+      <select id="f-sort" aria-label="Sort"><option value="newest">Newest</option><option value="highest_discount">Highest discount</option><option value="lowest_discount">Lowest discount</option><option value="expiring_soon">Expiring soon</option></select>
+    </div>
+    <section class="adm-card"><div class="table-wrap" id="table"></div><div class="pager" id="pager" hidden></div></section>`;
+  const $ = s => root.querySelector(s);
+
+  try {
+    [shops, cats] = await Promise.all([Admin.allShops(), API.get("/api/categories")]);
+  } catch (e) { root.innerHTML = Admin.failMsg(e); return; }
+  $("#f-cat").insertAdjacentHTML("beforeend", cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join(""));
+  $("#f-shop").insertAdjacentHTML("beforeend", shops.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join(""));
+
+  async function load() {
+    const mine = ++request, box = $("#table");
+    box.innerHTML = UI.skeleton(1, "skeleton");
+    try {
+      const data = await API.get("/api/discounts", { ...state, page_size: 10 });
+      if (mine !== request) return;
+      box.innerHTML = data.items.length ? `<table class="adm-table"><thead><tr><th>Deal</th><th>Category</th><th>%</th><th>Price</th><th>Expires</th><th>Status</th><th>Published</th><th>Actions</th></tr></thead><tbody>
+        ${data.items.map(d => `<tr data-id="${d.id}">
+          <td><div class="cell-main">${UI.logo(d.shop)}<div><strong>${esc(d.title)}</strong><small>${esc(d.shop.name)}${d.coupon_code ? " · code " + esc(d.coupon_code) : ""}</small></div></div></td>
+          <td>${esc(d.category.name)}</td><td>${d.discount_percent}%</td><td>${d.discounted_price !== null ? UI.money(d.discounted_price) : "—"}</td>
+          <td>${UI.date(d.expiry_date)}</td><td>${Admin.pill(d.status)}</td>
+          <td><button class="switch" role="switch" aria-checked="${d.is_published}" aria-label="Published: ${esc(d.title)}" data-act="toggle"></button></td>
+          <td><div class="actions"><button class="btn-icon" data-act="edit">${expiredMode ? "Renew / Edit" : "Edit"}</button><button class="btn-icon danger" data-act="delete">Delete</button></div></td></tr>`).join("")}</tbody></table>`
+        : UI.empty(expiredMode ? "No expired discounts." : "No discounts match these filters.");
+      box._items = Object.fromEntries(data.items.map(d => [d.id, d]));
+      Admin.pager($("#pager"), data, p => { state.page = p; load(); });
+    } catch (e) {
+      if (mine !== request) return;
+      box.innerHTML = Admin.failMsg(e); box.querySelector("[data-retry]")?.addEventListener("click", load);
+    }
+  }
+
+  function fields() {
+    return [
+      { name: "shop_id", label: "Shop", type: "select", required: true, options: [["", "Choose a shop"], ...shops.map(s => [s.id, s.name + (s.is_active ? "" : " (inactive)")])] },
+      { name: "category_id", label: "Category", type: "select", options: [["", "Same as the shop's category"], ...cats.map(c => [c.id, c.name])] },
+      { name: "title", label: "Deal title", required: true, maxlength: 200, wide: true },
+      { name: "description", label: "Description", type: "textarea", maxlength: 2000, wide: true },
+      { name: "discount_percent", label: "Discount %", type: "number", min: 0, max: 100, step: 1, required: true },
+      { name: "coupon_code", label: "Coupon code", maxlength: 50 },
+      { name: "original_price", label: "Original price (৳)", type: "number", min: 0, step: 0.01 },
+      { name: "discounted_price", label: "Discounted price (৳)", type: "number", min: 0, step: 0.01 },
+      { name: "deal_type", label: "Deal type", type: "select", options: [["sale", "Sale"], ["coupon", "Coupon"], ["cashback", "Cashback"], ["free_delivery", "Free delivery"]] },
+      { name: "availability", label: "Availability", type: "select", options: [["online", "Online"], ["in_store", "In store"], ["both", "Online and in store"]] },
+      { name: "start_date", label: "Start date", type: "date", required: true },
+      { name: "expiry_date", label: "Expiry date", type: "date", required: true },
+      { name: "terms", label: "Terms and conditions", type: "textarea", maxlength: 2000, wide: true },
+      { name: "source_url", label: "Source / shop link", type: "url", maxlength: 255, wide: true, placeholder: "https://" },
+      { name: "is_published", label: "Published (visible on the website)", type: "checkbox", wide: true },
+    ];
+  }
+
+  function payload(v) {
+    return { ...v, shop_id: Number(v.shop_id), category_id: v.category_id ? Number(v.category_id) : null, coupon_code: v.coupon_code || null,
+             description: v.description || null, terms: v.terms || null, source_url: v.source_url || null };
+  }
+
+  function open(deal) {
+    const today = new Date().toISOString().slice(0, 10);
+    const values = deal ? { ...deal, shop_id: deal.shop.id, category_id: deal.category.id }
+                        : { deal_type: "sale", availability: "online", is_published: true, start_date: today, discount_percent: 10 };
+    Admin.formDialog({
+      title: deal ? "Edit discount" : "Add discount", fields: fields(), values, submitLabel: deal ? "Save changes" : "Add discount",
+      async onSubmit(v, dlg) {
+        await API.request(deal ? `/api/discounts/${deal.id}` : "/api/discounts", { method: deal ? "PUT" : "POST", body: payload(v) });
+        dlg.close(); UI.toast(deal ? "Discount updated" : "Discount added"); load();
+      },
+    });
+  }
+
+  $("#add")?.addEventListener("click", () => open(null));
+  $("#table").addEventListener("click", async e => {
+    const btn = e.target.closest("[data-act]"); if (!btn) return;
+    const id = btn.closest("tr").dataset.id, deal = $("#table")._items[id];
+    if (btn.dataset.act === "edit") return open(deal);
+    if (btn.dataset.act === "toggle") {
+      btn.disabled = true;
+      try { await API.request(`/api/discounts/${id}/publish`, { method: "PUT", body: { is_published: !deal.is_published } }); UI.toast(deal.is_published ? "Unpublished" : "Published"); }
+      catch (err) { UI.toast(err.message); }
+      return load();
+    }
+    if (btn.dataset.act === "delete" && await Admin.confirm(`Delete “${deal.title}”? This cannot be undone.`)) {
+      try { await API.request(`/api/discounts/${id}`, { method: "DELETE" }); UI.toast("Discount deleted"); load(); }
+      catch (err) { Admin.notice(err.message, "Could not delete"); }
+    }
+  });
+
+  const setters = { "#f-cat": "category_id", "#f-shop": "shop_id", "#f-status": "status", "#f-pub": "published", "#f-sort": "sort" };
+  Object.entries(setters).forEach(([sel, key]) => $(sel)?.addEventListener("change", e => { state[key] = e.target.value; state.page = 1; load(); }));
+  $("#q").addEventListener("input", Admin.debounce(e => { state.q = e.target.value.trim(); state.page = 1; load(); }));
+  load();
+});
+<<<END>>>
+<<<FILE frontend/js/admin-reports.js>>>
+/* Reports: all figures from GET /api/admin/reports */
+Admin.ready.then(async () => {
+  const { esc } = UI, root = Admin.content();
+  root.innerHTML = `<div class="state"><p>Loading reports…</p></div>`;
+  async function load() {
+    try {
+      const r = await API.get("/api/admin/reports");
+      const maxCat = Math.max(...r.discounts_by_category.map(c => c.total), 1);
+      const maxViews = Math.max(...r.popular_shops.map(s => s.views + s.favorites), 1);
+      const a = r.active_vs_expired, aTotal = Math.max(a.active + a.expired + a.upcoming + a.unpublished, 1), s = r.submissions;
+      const decided = s.approved + s.rejected;
+      const pct = n => (n / aTotal * 100).toFixed(1);
+      root.innerHTML = `<div class="report-grid">
+        <section class="adm-card"><h2>Total discounts by category</h2>
+          ${r.discounts_by_category.map(c => `<div class="bar-row"><span>${esc(c.category)}</span><div class="bar" title="${c.active} active of ${c.total}"><i style="width:${c.active / maxCat * 100}%;background:#2e7d32"></i><i style="width:${(c.total - c.active) / maxCat * 100}%;background:#b9aea4"></i></div><span>${c.active}/${c.total}</span></div>`).join("") || '<p class="muted">No data.</p>'}
+          <p class="hint"><span style="color:#2e7d32">■</span> active now &nbsp; <span style="color:#b9aea4">■</span> other</p></section>
+
+        <section class="adm-card"><h2>Active versus expired</h2>
+          <div class="bar" style="height:22px;margin-bottom:14px" role="img" aria-label="Active ${a.active}, expired ${a.expired}, upcoming ${a.upcoming}, unpublished ${a.unpublished}">
+            <i style="width:${pct(a.active)}%;background:#2e7d32"></i><i style="width:${pct(a.expired)}%;background:#b3261e"></i><i style="width:${pct(a.upcoming)}%;background:#6d605b"></i><i style="width:${pct(a.unpublished)}%;background:#b9aea4"></i></div>
+          <div class="big-nums"><div><b>${a.active}</b><span class="muted">Active</span></div><div><b>${a.expired}</b><span class="muted">Expired</span></div><div><b>${a.upcoming}</b><span class="muted">Upcoming</span></div></div>
+          <p class="muted">Unpublished (hidden): ${a.unpublished}</p></section>
+
+        <section class="adm-card"><h2>Most popular shops</h2>
+          <div class="table-wrap"><table class="adm-table"><thead><tr><th>#</th><th>Shop</th><th>Deals</th><th>Views</th><th>Favorites</th></tr></thead><tbody>
+          ${r.popular_shops.map((sh, i) => `<tr><td>${i + 1}</td><td><div class="cell-main">${UI.logo(sh)}<div><strong>${esc(sh.name)}</strong><div class="bar" style="width:120px;height:6px;margin-top:4px"><i style="width:${(sh.views + sh.favorites) / maxViews * 100}%;background:var(--c-mauve)"></i></div></div></div></td><td>${sh.deals}</td><td>${sh.views}</td><td>${sh.favorites}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No data.</td></tr>'}
+          </tbody></table></div></section>
+
+        <section class="adm-card"><h2>User submission statistics</h2>
+          <div class="big-nums"><div><b>${s.pending}</b><span class="muted">Pending</span></div><div><b>${s.approved}</b><span class="muted">Approved</span></div><div><b>${s.rejected}</b><span class="muted">Rejected</span></div></div>
+          <p class="muted" style="margin-bottom:10px">Total ${s.total} · approval rate ${decided ? Math.round(s.approved / decided * 100) + "%" : "n/a"}</p>
+          <h2 style="font-size:.92rem">Top submitters</h2>
+          ${s.top_submitters.length ? `<ol style="padding-left:20px">${s.top_submitters.map(u => `<li>${esc(u.name)} — ${u.submissions} ${u.submissions === 1 ? "deal" : "deals"}</li>`).join("")}</ol>` : '<p class="muted">No submissions yet.</p>'}</section>
+      </div>`;
+    } catch (e) { root.innerHTML = Admin.failMsg(e); root.querySelector("[data-retry]")?.addEventListener("click", load); }
+  }
+  load();
+});
+<<<END>>>
+<<<FILE frontend/js/admin-settings.js>>>
+/* Settings: admin account, password, activity log */
+Admin.ready.then(me => {
+  const { esc } = UI, root = Admin.content();
+  let logPage = 1;
+  root.innerHTML = `<div class="report-grid">
+    <section class="adm-card"><h2>Account</h2><form id="acct" novalidate>
+      <div class="field"><label for="full_name">Full name</label><input id="full_name" maxlength="100" value="${esc(me.full_name)}"></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" value="${esc(me.email)}"></div>
+      <p class="error-text" id="acct-err" role="alert" hidden></p><button class="btn" type="submit">Save changes</button></form></section>
+    <section class="adm-card"><h2>Change password</h2><form id="pw" novalidate>
+      <div class="field"><label for="cur">Current password</label><input id="cur" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="new">New password</label><input id="new" type="password" autocomplete="new-password"><p class="hint">At least 8 characters, with a letter and a number.</p></div>
+      <div class="field"><label for="conf">Confirm new password</label><input id="conf" type="password" autocomplete="new-password"></div>
+      <p class="error-text" id="pw-err" role="alert" hidden></p><button class="btn" type="submit">Update password</button></form></section>
+  </div>
+  <section class="adm-card" style="margin-top:16px"><h2>Recent admin activity</h2><div class="table-wrap" id="log"></div><div class="pager" id="log-pager" hidden></div></section>`;
+  const $ = s => root.querySelector(s);
+  const err = (id, m) => { const el = $(id); el.textContent = m || ""; el.hidden = !m; };
+
+  $("#acct").addEventListener("submit", async e => {
+    e.preventDefault(); err("#acct-err", "");
+    try {
+      const u = await API.request("/api/auth/me", { method: "PUT", body: { full_name: $("#full_name").value.trim(), email: $("#email").value.trim() } });
+      API.saveUser(u); document.querySelector(".adm-who small").textContent = u.full_name; UI.toast("Account updated");
+    } catch (x) { err("#acct-err", x.message); }
+  });
+  $("#pw").addEventListener("submit", async e => {
+    e.preventDefault(); err("#pw-err", "");
+    const body = { current_password: $("#cur").value, new_password: $("#new").value, confirm_password: $("#conf").value };
+    if (body.new_password !== body.confirm_password) return err("#pw-err", "Passwords do not match.");
+    try { await API.request("/api/auth/change-password", { method: "PUT", body }); e.target.reset(); UI.toast("Password updated"); }
+    catch (x) { err("#pw-err", x.message); }
+  });
+
+  async function loadLog() {
+    try {
+      const d = await API.get("/api/admin/logs", { page: logPage, page_size: 10 });
+      $("#log").innerHTML = d.items.length ? `<table class="adm-table"><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Item</th><th>Details</th></tr></thead><tbody>
+        ${d.items.map(l => `<tr><td>${esc(new Date(l.created_at.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(l.created_at) ? "" : "Z")).toLocaleString("en-GB"))}</td><td>${esc(l.admin || "—")}</td><td>${esc(l.action)}</td><td>${esc(l.entity_type)}${l.entity_id ? " #" + l.entity_id : ""}</td><td>${esc(l.details || "")}</td></tr>`).join("")}</tbody></table>` : UI.empty("No activity recorded yet.");
+      Admin.pager($("#log-pager"), d, p => { logPage = p; loadLog(); });
+    } catch (x) { $("#log").innerHTML = Admin.failMsg(x); $("#log").querySelector("[data-retry]")?.addEventListener("click", loadLog); }
+  }
+  loadLog();
+});
+<<<END>>>
