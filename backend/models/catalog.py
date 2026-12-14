@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, Enum, ForeignKey, Numeric, SmallInteger, String, Text, func
+from sqlalchemy import Boolean, Date, DateTime, Enum, ForeignKey, Numeric, SmallInteger, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
@@ -42,6 +42,7 @@ class Shop(Base):
 
 class Discount(Base):
     __tablename__ = "discounts"
+    __table_args__ = (UniqueConstraint("shop_id", "external_key", name="uq_discounts_shop_external"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"))
@@ -58,6 +59,7 @@ class Discount(Base):
     expiry_date: Mapped[date] = mapped_column(Date)
     terms: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(String(255))
+    external_key: Mapped[str | None] = mapped_column(String(64))  # set for auto-fetched deals, so re-fetching updates instead of duplicating
     is_published: Mapped[bool] = mapped_column(Boolean, default=True)
     views_count: Mapped[int] = mapped_column(default=0)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
