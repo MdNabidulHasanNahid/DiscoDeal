@@ -1,5 +1,5 @@
 # DiscoDeal - Build Progress
-Build log: the project was built section by section in this order.
+Resume rule: tell Claude "continue with section N" and attach this file if the chat is new.
 
 - [x] Section 0  Design analysis (unified header/footer/palette decided)
 - [x] Section 0b Shared design system: frontend/css/base.css + frontend/js/layout.js
@@ -10,6 +10,7 @@ Build log: the project was built section by section in this order.
 - [x] Section 5  User pages (Login, Register, Submit Deal, Profile)
 - [x] Section 6  Admin dashboard
 - [x] Section 7  Integration, testing, README
+- [x] Section 8  Auto-fetch (scraper): per-shop CSS-selector settings in Manage Shops, Test/Fetch now, background schedule, robots.txt check, no duplicates, auto-expire, demo shop page. 84 tests pass; checked on MySQL-compatible DB in a browser
 
 ## Decisions
 - FastAPI serves /frontend at "/", so links are root-based (/pages/shops.html).

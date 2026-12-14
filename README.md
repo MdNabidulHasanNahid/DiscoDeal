@@ -2,7 +2,11 @@
 
 Find discounts from shops in one place. Visitors browse, search and filter deals; users register, save favorites and submit deals; admins manage everything from a dashboard.
 
-**Stack:** HTML + CSS + vanilla JavaScript (Fetch API) · Python + FastAPI + Pydantic + SQLAlchemy · MySQL · Uvicorn. No Node.js, no frameworks.
+**Auto-fetch:** DiscoDeal can also read deals straight from a shop's own website on a schedule. It respects robots.txt, adds new deals, updates price changes, expires deals that end, and never creates duplicates. Set up per shop from the admin panel; see section 6b.
+
+**Tested:** 85 automated tests (pytest).
+
+**Stack:** HTML + CSS + vanilla JavaScript (Fetch API) · Python + FastAPI + Pydantic + SQLAlchemy · MySQL · Uvicorn · httpx + BeautifulSoup (auto-fetch). No Node.js, no frameworks.
 
 ---
 
@@ -75,6 +79,38 @@ uvicorn backend.main:app --reload
 
 **Admin** (`/admin/`, admins only) - Dashboard (live numbers and charts), Manage Discounts (add, edit, delete, publish/unpublish, search and filter), Manage Shops (logo upload, deactivate, delete), Manage Categories, Manage Users (search, view, activate/deactivate), Submitted Deals (review, approve, reject, publish), Expired Discounts (renew or delete), Reports, Settings (account, password, activity log).
 
+## 6b. Auto-fetch: deals straight from shop websites
+
+DiscoDeal can read deals from a shop's own sale page by itself (this is called *web scraping*), so you don't have to type them.
+
+**Try it in one minute (demo shop included):**
+1. Log in as admin and open **Manage Shops**. Search for **Demo Fashion House**.
+2. Click **Auto-fetch**, then **Test (no saving)**. You'll see the 6 products it read and which 5 count as deals.
+3. Click **Save & fetch now**. Open the shop on the website and the deals are there.
+4. Change a price or delete a product box in `frontend/demo-shop/offers.html`, press **Save & fetch now** again, and watch DiscoDeal update the price or expire the removed deal.
+
+**Adding a real shop:**
+1. Open the shop's sale page in Chrome. Right-click a product and choose **Inspect**.
+2. Find the class names of the product box, title, price, old price, badge and link (add a dot in front: `class="product-card"` becomes `.product-card`).
+3. In **Manage Shops > Auto-fetch**, paste the URL and the selectors, press **Test**, fix anything that is missing, then **Save**.
+4. Leave *Publish fetched deals immediately* **off** at first: new deals arrive unpublished, so you can check them in **Manage Discounts** before visitors see them.
+
+**What it does automatically:**
+- Fetches every enabled shop on its own interval (default every 12 hours) while the server is running.
+- Reads prices like `৳ 1,250`, `Tk. 1250` and Bengali digits (`৳ ১,২৫০`). If there is no discount badge, it works out the % from the two prices.
+- Does **not** create duplicates: a product it has seen before (same link) is updated.
+- Expires deals that disappeared from the shop's page. If a page suddenly shows **no** products (the shop changed its design), it does *not* expire anything. It reports an error instead.
+- Respects the shop's `robots.txt`: if the shop says bots may not read the page, it stops and tells you.
+
+**Limits (say these honestly in your report or demo):**
+- **Pages built with JavaScript** (many big marketplaces, e.g. those that show products only after the page loads) send almost empty HTML, so nothing is found. The Test button tells you when this happens. Those shops need an official API or feed instead.
+- When a shop **redesigns** its site, its selectors must be updated.
+- **Check each shop's Terms of Service** before fetching it, keep the interval polite (6 to 24 hours), and say which shop the deal came from (DiscoDeal links every deal to the shop's page).
+
+**Settings in `.env`:** `SCRAPER_SCHEDULER` (automatic fetching on/off), `SCRAPER_CHECK_MINUTES`, and `SCRAPER_ALLOW_LOCAL`. That last one must be `true` for the demo shop on your own PC and **`false` before putting the site online**, so nobody can use the fetcher to reach your private network.
+
+**Already set up the database before this feature?** Either rebuild it with `python scripts\setup_database.py` (erases data), or keep your data and run `database/migrations/001_auto_fetch.sql` once in MySQL Workbench. In both cases, add the three `SCRAPER_...` lines from `.env.example` to your `.env`, and run `pip install -r requirements.txt` again.
+
 ## 7. Folder structure
 
 ```
@@ -85,6 +121,7 @@ discount-website/
 │   ├── admin/             the nine admin pages
 │   ├── css/               base.css (colors, header, footer) · pages.css · user.css · admin.css
 │   ├── js/                layout.js (shared header+footer) · api.js (talks to the API) · ui.js · one script per page
+│   ├── demo-shop/         a pretend shop page used to demo auto-fetch
 │   └── assets/            put the hero photos here (see assets/README.txt)
 ├── backend/
 │   ├── main.py            starts the app
@@ -92,12 +129,12 @@ discount-website/
 │   ├── database.py        MySQL connection
 │   ├── models/            database tables as Python classes
 │   ├── schemas/           Pydantic: checks all incoming data
-│   ├── routers/           the API endpoints (auth, shops, discounts, admin ...)
-│   ├── services/          search/filter logic, dashboard statistics
+│   ├── routers/           the API endpoints (auth, shops, discounts, scrapers, admin ...)
+│   ├── services/          search/filter logic, dashboard statistics, scraper (auto-fetch)
 │   ├── dependencies/      "is the user logged in / an admin?"
 │   ├── utils/             password hashing, tokens, upload checks
 │   └── tests/             automated tests
-├── database/              schema.sql (tables) and seed.sql (sample data)
+├── database/              schema.sql (tables), seed.sql (sample data), migrations/ (upgrades)
 ├── scripts/               setup_database.py, make_env.py, generate_api_docs.py
 ├── docs/                  API.md, TESTING.md
 ├── uploads/               uploaded logos (created by the app)
@@ -117,10 +154,10 @@ discount-website/
 
 ## 9. Not included (honest list)
 
-- **"Continue with Google"** appears in the Figma design but needs a Google developer account and keys. The button is shown disabled ("coming soon").
+- **"Continue with Google"** appears in your Figma but needs a Google developer account and keys. The button is shown disabled ("coming soon").
 - **"Forgot password" by email** needs an email service. The link currently tells the user to contact support. Admins can't reset a user's password yet either.
 - **Login attempt limiting** (blocking repeated wrong passwords) is not built. Add it before putting the site on the public internet.
-- **Hero photos** from the Figma design are not included in the repo: add `hero-1.jpg`, `hero-2.jpg`, `hero-3.jpg` to `frontend/assets/` (see the note there).
+- **Hero photos** from Figma are not in the files I can see: add `hero-1.jpg`, `hero-2.jpg`, `hero-3.jpg` to `frontend/assets/` (see the note there).
 - Font Awesome icons load from the internet (cdnjs). Offline, icons won't show.
 
 ## 10. Running the automated tests
@@ -147,4 +184,4 @@ The tests use a temporary database file, so your real data is never touched. See
 
 ## 12. Before putting this online
 
-Change the sample passwords, use a strong `SECRET_KEY`, set `CORS_ORIGINS` to your real domain, serve over HTTPS, add login attempt limiting, and use a dedicated MySQL user instead of `root`.
+Change the sample passwords, use a strong `SECRET_KEY`, set `SCRAPER_ALLOW_LOCAL=false`, set `CORS_ORIGINS` to your real domain, serve over HTTPS, add login attempt limiting, and use a dedicated MySQL user instead of `root`.
