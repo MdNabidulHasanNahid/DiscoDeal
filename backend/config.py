@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 2
     DEBUG: bool = False
 
+    # Auto-fetch (scraper)
+    SCRAPER_SCHEDULER: bool = True          # fetch shops automatically in the background
+    SCRAPER_CHECK_MINUTES: int = 10         # how often the scheduler looks for shops that are due
+    SCRAPER_ALLOW_LOCAL: bool = False       # allow localhost URLs (needed for the built-in demo shop)
+    SCRAPER_USER_AGENT: str = "DiscoDealBot/1.0 (student project; deal aggregator)"
+
     @field_validator("SECRET_KEY")
     @classmethod
     def secret_must_be_strong(cls, v: str) -> str:
