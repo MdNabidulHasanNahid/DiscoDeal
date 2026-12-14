@@ -7,6 +7,7 @@ CREATE DATABASE IF NOT EXISTS discodeal
 USE discodeal;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS shop_scrapers;
 DROP TABLE IF EXISTS admin_activity_logs;
 DROP TABLE IF EXISTS favorites;
 DROP TABLE IF EXISTS deal_submissions;
@@ -82,12 +83,14 @@ CREATE TABLE discounts (
   expiry_date      DATE NOT NULL,
   terms            TEXT,
   source_url       VARCHAR(255) DEFAULT NULL,
+  external_key     VARCHAR(64)  DEFAULT NULL,       -- set on auto-fetched deals so a re-fetch updates instead of duplicating
   is_published     TINYINT(1) NOT NULL DEFAULT 1,
   views_count      INT UNSIGNED NOT NULL DEFAULT 0,  -- used for "most popular shops" report
   created_by       INT UNSIGNED DEFAULT NULL,
   created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_discounts_shop_external (shop_id, external_key),
   KEY idx_discounts_shop (shop_id),
   KEY idx_discounts_category (category_id),
   KEY idx_discounts_percent (discount_percent),
@@ -164,4 +167,33 @@ CREATE TABLE admin_activity_logs (
   KEY idx_log_entity (entity_type, entity_id),
   KEY idx_log_created (created_at),
   CONSTRAINT fk_log_admin FOREIGN KEY (admin_id) REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 8. shop_scrapers (auto-fetch deals from a shop's website) -----------
+CREATE TABLE shop_scrapers (
+  id                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  shop_id            INT UNSIGNED NOT NULL,
+  list_url           VARCHAR(500) NOT NULL,           -- the shop's offers/sale page
+  item_selector      VARCHAR(200) NOT NULL,           -- CSS selector of one product box
+  title_selector     VARCHAR(200) NOT NULL,
+  price_selector     VARCHAR(200) DEFAULT NULL,
+  old_price_selector VARCHAR(200) DEFAULT NULL,
+  percent_selector   VARCHAR(200) DEFAULT NULL,
+  link_selector      VARCHAR(200) DEFAULT NULL,
+  coupon_selector    VARCHAR(200) DEFAULT NULL,
+  default_days       SMALLINT UNSIGNED NOT NULL DEFAULT 7,   -- expiry when the shop shows none
+  min_percent        SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  auto_publish       TINYINT(1) NOT NULL DEFAULT 0,          -- 0 = admin reviews fetched deals first
+  is_enabled         TINYINT(1) NOT NULL DEFAULT 1,
+  interval_hours     SMALLINT UNSIGNED NOT NULL DEFAULT 12,
+  last_run_at        DATETIME DEFAULT NULL,
+  last_status        VARCHAR(20)  DEFAULT NULL,
+  last_message       VARCHAR(500) DEFAULT NULL,
+  last_found         INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_scraper_shop (shop_id),
+  CONSTRAINT fk_scraper_shop FOREIGN KEY (shop_id) REFERENCES shops (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT chk_scraper_percent CHECK (min_percent <= 100)
 ) ENGINE=InnoDB;

@@ -70,3 +70,16 @@ INSERT INTO deal_submissions
 SELECT 2, 'Daraz', '10% off kitchen appliances', c.id, 10, 3000.00, 2700.00, 'KITCHEN10',
        'Seen on the Daraz home page this week.', CURDATE(), CURDATE() + INTERVAL 10 DAY, 'https://www.daraz.com.bd', 'pending'
 FROM categories c WHERE c.name = 'Home & Living';
+
+-- Demo shop for auto-fetch: its "website" is a sample page inside this project
+-- (http://localhost:8000/demo-shop/offers.html). Open Manage Shops > Auto-fetch > Fetch now to try it.
+INSERT INTO shops (name, slug, category_id, description, website_url)
+SELECT 'Demo Fashion House', 'demo-fashion-house', c.id, 'Sample shop used to show how DiscoDeal fetches deals automatically.',
+       'http://localhost:8000/demo-shop/offers.html'
+FROM categories c WHERE c.name = 'Fashion';
+
+INSERT INTO shop_scrapers (shop_id, list_url, item_selector, title_selector, price_selector, old_price_selector,
+                           percent_selector, link_selector, coupon_selector, default_days, min_percent, auto_publish, is_enabled, interval_hours)
+SELECT s.id, 'http://localhost:8000/demo-shop/offers.html', '.product-card', '.product-name', '.price-now', '.price-was',
+       '.badge-off', 'a.product-link', '.coupon', 7, 5, 1, 0, 12
+FROM shops s WHERE s.slug = 'demo-fashion-house';
