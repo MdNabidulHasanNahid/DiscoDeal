@@ -83,7 +83,7 @@ def main() -> int:
                 return 1
         print(f"Ran {name} ({len(stmts)} statements)")
     cur.execute("USE discodeal")
-    for table in ("users", "categories", "shops", "discounts", "deal_submissions", "favorites"):
+    for table in ("users", "categories", "shops", "discounts", "deal_submissions", "favorites", "shop_scrapers"):
         cur.execute(f"SELECT COUNT(*) FROM {table}")
         print(f"  {table}: {cur.fetchone()[0]} rows")
     print("\nDatabase ready." + ("" if args.no_seed else "\nSample logins: admin@discodeal.com / Admin@12345   and   user@discodeal.com / User@12345\nChange these passwords after your first login."))
