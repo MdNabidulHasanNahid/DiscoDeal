@@ -1,4 +1,5 @@
 /* DiscoDeal - shared design system. Every page (public + admin) links this file. */
+[hidden]{display:none !important}  /* keeps hidden buttons (e.g. "Load more") hidden even when .btn sets display */
 :root{
   --c-header:#1f0505;      /* top bar */
   --c-cream:#f3eee6;       /* hero / light surface */

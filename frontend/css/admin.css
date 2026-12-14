@@ -91,3 +91,10 @@ a.stat:hover{background:#d3cbc2}
 .pill.unpublished,.pill.inactive,.pill.deactivated{background:#6d605b}
 .pill.admin{background:var(--c-mauve-dark)}
 .pill.user{background:#8089ae}
+
+/* Auto-fetch (Manage Shops) */
+.muted{color:var(--c-muted)}
+.af-last{font-size:.85rem;margin-bottom:10px}
+#af-result{margin-top:14px}
+#af-result .table-wrap{max-height:260px;overflow:auto}
+.field .check input[type=checkbox]{width:auto;flex:none}
