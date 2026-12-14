@@ -53,6 +53,17 @@ List endpoints return `{items, total, page, page_size, pages}` and accept `page`
 | `PUT` | `/api/auth/me` | Logged in | Update profile |
 | `PUT` | `/api/auth/change-password` | Logged in | Change password |
 
+## Auto-fetch
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/admin/scrapers` | Admin | List scrapers |
+| `GET` | `/api/admin/scrapers/{shop_id}` | Admin | Get scraper |
+| `PUT` | `/api/admin/scrapers/{shop_id}` | Admin | Save scraper |
+| `DELETE` | `/api/admin/scrapers/{shop_id}` | Admin | Delete scraper |
+| `POST` | `/api/admin/scrapers/test` | Admin | Test scraper |
+| `POST` | `/api/admin/scrapers/{shop_id}/run` | Admin | Run scraper |
+
 ## Categories
 
 | Method | Path | Access | Description |
