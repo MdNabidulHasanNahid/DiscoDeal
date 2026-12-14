@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Fashion House - Winter Sale</title>
+<!-- A pretend shop website, used to demonstrate DiscoDeal's auto-fetch.
+     Edit the prices or add/remove a product card, then press "Fetch now" in
+     Admin > Manage Shops > Demo Fashion House > Auto-fetch to see DiscoDeal update. -->
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #faf7f2; color: #222; }
+  header { background: #1d3557; color: #fff; padding: 18px 32px; }
+  header h1 { margin: 0; font-size: 22px; }
+  .notice { background: #fff3cd; padding: 10px 32px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; padding: 24px 32px; }
+  .product-card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); position: relative; }
+  .badge-off { position: absolute; top: 12px; right: 12px; background: #e63946; color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 12px; }
+  .product-name { font-size: 16px; margin: 24px 0 8px; }
+  .price-now { font-weight: bold; font-size: 18px; color: #1d3557; }
+  .price-was { text-decoration: line-through; color: #888; margin-left: 6px; }
+  .coupon { display: inline-block; margin-top: 8px; font-family: monospace; background: #eef; padding: 2px 6px; }
+  a.product-link { display: block; margin-top: 10px; color: #1d3557; }
+</style>
+</head>
+<body>
+<header><h1>Demo Fashion House · Winter Sale</h1></header>
+<p class="notice">This is a sample shop page inside the DiscoDeal project, not a real store.</p>
+<main class="grid">
+  <div class="product-card">
+    <span class="badge-off">-30%</span>
+    <h3 class="product-name">Men's Cotton Panjabi</h3>
+    <span class="price-now">৳ 1,750</span><span class="price-was">৳ 2,500</span>
+    <a class="product-link" href="/demo-shop/offers.html#cotton-panjabi">View product</a>
+  </div>
+  <div class="product-card">
+    <span class="badge-off">-40%</span>
+    <h3 class="product-name">Women's Winter Shawl</h3>
+    <span class="price-now">Tk. 1,200</span><span class="price-was">Tk. 2,000</span>
+    <a class="product-link" href="/demo-shop/offers.html#winter-shawl">View product</a>
+  </div>
+  <div class="product-card">
+    <h3 class="product-name">Denim Jacket</h3>
+    <span class="price-now">৳ 2,975</span><span class="price-was">৳ 3,500</span>
+    <span class="coupon">DENIM15</span>
+    <a class="product-link" href="/demo-shop/offers.html#denim-jacket">View product</a>
+  </div>
+  <div class="product-card">
+    <span class="badge-off">-৫০%</span>
+    <h3 class="product-name">Kids' Hoodie</h3>
+    <span class="price-now">৳ ৬০০</span><span class="price-was">৳ ১,২০০</span>
+    <a class="product-link" href="/demo-shop/offers.html#kids-hoodie">View product</a>
+  </div>
+  <div class="product-card">
+    <span class="badge-off">-20%</span>
+    <h3 class="product-name">Leather Sandals</h3>
+    <span class="price-now">৳ 1,600</span><span class="price-was">৳ 2,000</span>
+    <a class="product-link" href="/demo-shop/offers.html#leather-sandals">View product</a>
+  </div>
+  <div class="product-card">
+    <h3 class="product-name">Plain T-Shirt (new arrival, no discount)</h3>
+    <span class="price-now">৳ 450</span>
+    <a class="product-link" href="/demo-shop/offers.html#plain-tshirt">View product</a>
+  </div>
+</main>
+</body>
+</html>
